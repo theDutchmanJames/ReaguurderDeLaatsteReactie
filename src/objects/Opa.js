@@ -24,7 +24,7 @@ export class Opa extends Phaser.Physics.Arcade.Sprite {
     this.invulnUntil = 0;
     this.dead = false;
     this.raging = false;
-    this.baseWeapon = speler.wapen; // 'keyboard' (Opa), 'klus' (SNOR), 'bord' (AMAJOANNE) or 'pollepel' (OMA)
+    this.baseWeapon = speler.wapen; // 'keyboard' (Opa), 'klus' (SNOR), 'bord' (VEGAMUTS) or 'pollepel' (OMA)
     this.weapon = this.baseWeapon;  // becomes 'hammer' with the banhammer power-up
     this.speedMul = 1;          // coffee makes this > 1
     this.jumpMul = 1;

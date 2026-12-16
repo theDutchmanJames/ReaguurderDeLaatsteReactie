@@ -74,17 +74,17 @@ export const SPELERS = {
   },
   amazone: {
     key: 'amazone',
-    naam: 'AMAJOANNE',
+    naam: 'VEGAMUTS',
     sprite: 'amazone',
     spriteHamer: 'amazone_h',
-    hudNaam: 'AMAJOANNE',
+    hudNaam: 'VEGAMUTS',
     icoon: 'hud_icon_amazone',
-    bukken: 'BUKKEN? AMAJOANNE BUIGT VOOR NIEMAND.',
-    zitten: 'AMAJOANNE MOET EVEN ZITTEN. MET HAVERMELK.',
+    bukken: 'BUKKEN? IK KNUFFEL LIEVER EEN BOOM.',
+    zitten: 'VEGAMUTS GAAT EVEN EEN BOOM KNUFFELEN.',
     gelijk: 'ZIJ HEEFT ALTIJD GELIJK!',
     hoedDy: -1,
     wapen: 'bord',           // a cardboard protest sign on a stick
-    // AMAJOANNE is vegan. She will tell you. Again.
+    // VEGAMUTS: a vegan hippie who hugs trees. She will tell you she is vegan. Again.
     woorden: ['VLEES IS MOORD!', 'DEMONSTRATIE!', 'WIJ ZIJN HIER!', 'GA EENS LINZEN ETEN!', 'IK BEN VEGAN, HOOR!', 'NEE DUS!', 'ACTIE!'],
     caps: [
       'VLEES IS MOORD!!',

@@ -2,10 +2,11 @@
 
 **Speel online: https://thedutchmanjames.github.io/ReaguurderDeLaatsteReactie/**
 
-A satirical 2D sidescroller. Play as Opa (player name **CENSUUR!**), **SNOR** (a rugged
-cowboy-handyman with a duct-taped keyboard sledgehammer) or **AMAJOANNE** (a warrior with a
-guitar). Opa is a grumpy reaguurder who fights the news with his keyboard. Built with
-Phaser 3 and runs in any browser: Windows, macOS and iPad.
+A satirical 2D sidescroller. Play as Opa (player name **CENSUUR!**), **SNOR** (a stoic
+cowboy-handyman with a duct-taped keyboard sledgehammer and a 4x4), **VEGAMUTS** (a vegan
+hippie with a protest sign and a bakfiets) or **OMA** (posh, with a wooden spoon and a
+shopping trolley). Opa is a grumpy reaguurder who fights the news with his keyboard. Built
+with Phaser 3 and runs in any browser: Windows, macOS and iPad.
 
 On an iPad: open the link in Safari, tap the share button and choose **Zet op beginscherm**,
 then it opens full screen like an app.

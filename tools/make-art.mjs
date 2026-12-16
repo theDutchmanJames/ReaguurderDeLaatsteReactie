@@ -414,24 +414,25 @@ function drawKlushamer(img, hand, [ax, ay], [bx, by]) {
   for (const tb of [-4, 3.5]) for (let a = -4.5; a <= 4.5; a += 0.5) at(a, tb, 'L');
 }
 
-// AMAZONE: a tall brunette warrior. Long dark-brown hair in a flowing mane
-// with a gold headband, red lips, bronze armour, gold belt, a short
-// strip skirt, bare arms and legs, laced sandals. H/x/c = dark brown hair, Y/B = gold.
+// VEGAMUTS (sprite key 'amazone'): a vegan hippie who hugs trees. Long
+// dark-brown hair with a flower crown, a baggy tie-dye tunic with a peace
+// necklace, cream peasant sleeves, wide moss-green flares and sandals.
+// H/x/c = dark brown hair; V/q/Y/W = flowers in the crown.
 const AMAZONE_HEAD = [
   '.....KKKKKKK.......',
   '...KKHxxxxxcKK.....',
   '..KHxxxccxxxxxK....',
-  '.KHxxccxxxxxxxxK...',
-  '.KYYYYYYYYYYYYYYK..',
+  '.KHqxccxYxxxWxxK...',
+  '.KVqVYVWVqVYVqVYK..',
   'KHxxxxcxxxxxSSSK...',
   'KHxxxcxxxxxSSSSSK..',
-  'KHxxcxxxxxxSkkkSK..',
-  'KHxxxxxxxsSSSKKKSK.',
+  'KHxxcxxxxxxScccSK..',
+  'KHxxxxxxxsSSSSSSSK.',
   'KHHxxxxxxsSSSKWKSSK',
-  'KHxxcxxxxxsSSSSSSsK',
+  'KHxxcxxxxxsSzSzSSsK',
   'KHxcxxxxxxsSSSSSSSK',
   'KHxxxxcxxxsSSSSSSK.',
-  'KHxxxcxxxxsSSSSrrK.',
+  'KHxxxcxxxxsSSSrrSK.',
   '.KHxcxxxxxKsSSSSK..',
   '.KHxxxxxxxKKsSSK...',
   '.KHHxcxxxK..KsSK...',
@@ -440,34 +441,45 @@ const AMAZONE_HEAD = [
   '...KHHK............',
   '....KK.............',
 ];
-// Side view (she faces right): curves in profile.
-const AMAZONE_TORSO = [
-  '....KKKKKK....',
-  '...KSSSSSSK...',
-  '..KSSSSSSSSK..',
-  '..KBBBBBBYYYK.',
-  '..KBYBBBBYYYYK',
-  '..KBBBBBBBYYYK',
-  '...KBBBBBBBBK.',
-  '....KSSSSSSK..',
-  '....KYYYYYYK..',
-  '..KKrrrrrrrrK.',
-  '.KrrRrRrrRrRK.',
-  '.KrrRrRrrRrRK.',
-  '.KRKRKRRKRKRK.',
-  '..............',
-];
+// A baggy tie-dye tunic, generated: a colourful spiral, a V-neck, a cord
+// necklace with a peace pendant, and a fringe at the hem.
+const AMAZONE_TORSO = (() => {
+  const inside = [null, [3, 10], [2, 11], [2, 11], [2, 11], [2, 11], [2, 11], [2, 11], [2, 11], [2, 11], [1, 12], [1, 12], [1, 12]];
+  const DYE = ['P', 'Y', 'V', 'a', 'F', 'q'];
+  const rows = [];
+  for (let r = 0; r < 14; r++) {
+    let row = '';
+    for (let c = 0; c < 14; c++) {
+      const span = inside[r];
+      if (r === 0) { row += c >= 3 && c <= 10 ? 'K' : '.'; continue; }
+      if (r === 13) { row += c >= 1 && c <= 12 && c % 2 ? 'K' : '.'; continue; }
+      if (c === span[0] - 1 || c === span[1] + 1) { row += 'K'; continue; }
+      if (c < span[0] || c > span[1]) { row += '.'; continue; }
+      const dx = c - 6.5, dy = r - 6.5;
+      const d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+      let ch = DYE[((Math.floor(d * 0.9 + ang * 0.95) % DYE.length) + DYE.length) % DYE.length];
+      if (r === 1 && c >= 5 && c <= 8) ch = 'S';                     // V-neck
+      if (r === 2 && (c === 6 || c === 7)) ch = 'S';
+      if ((r === 2 && (c === 5 || c === 8)) || (r === 3 && (c === 6 || c === 7))) ch = 'L';   // cord
+      if (r === 4 && (c === 6 || c === 7)) ch = 'W';                 // peace pendant
+      if (r === 5 && (c === 6 || c === 7)) ch = c === 6 ? 'W' : 'K';
+      if (r === 12 && c % 2 === 0) ch = 'K';                        // fringe
+      row += ch;
+    }
+    rows.push(row);
+  }
+  return rows;
+})();
 const SANDAL = ['.KSSSK..', 'KyySyyK.', 'KSSSSSKK', 'KxxxxxxK'];
 
 const AMAZONE = {
   head: (img, dy, angry) => img.stamp(AMAZONE_HEAD, O + 6, 2 + dy, { map: angry ? { S: 'F', s: 'z' } : {} }),
   torso: () => AMAZONE_TORSO,
-  sleeve: 'S',
+  sleeve: 'L',
   foot: SANDAL,
   footBack: { S: 's', y: 'x' },
-  leg: ['S', 's'],
-  hips: 'r',
-  torsoDx: 2,
+  leg: ['j', 'I'],
+  hips: 'j',
 };
 
 // AMAZONE's weapon: an acoustic guitar, held by the neck and swung like an
@@ -599,7 +611,7 @@ function drawPollepel(img, hand, [ax, ay], [bx, by]) {
   }
 }
 
-// AMAJOANNE's weapon: a cardboard protest sign on a wooden stick, with red
+// VEGAMUTS's weapon: a cardboard protest sign on a wooden stick, with red
 // protest scribbles ("VLEES IS MOORD!" does not fit at this size, she shouts it).
 function drawBord(img, hand, [ax, ay], [bx, by]) {
   const [hx, hy] = hand;
@@ -1240,7 +1252,7 @@ function makeTerreinwagen() {
   img.save('sprites/terreinwagen.png');
 }
 
-// AMAJOANNE's bakfiets (48x28, faces right): a cargo bike with a wooden box
+// VEGAMUTS's bakfiets (48x28, faces right): a cargo bike with a wooden box
 // full of vegetables at the front. She stands on the pedals at the back.
 function makeBakfiets() {
   const img = new Img(48 * 2, 28);
@@ -1368,7 +1380,7 @@ function makePowerups() {
   img.px(wx + 5, 3, 'W'); img.px(wx + 5, 4, 'W');    // shine
   img.rect(wx + 7, 9, 2, 4, 'l');                    // stem
   img.rect(wx + 4, 13, 8, 2, 'K'); img.rect(wx + 5, 13, 6, 1, 'l');
-  // 7 AMAJOANNE's version of the meatball: a block of tofu on a little plate
+  // 7 VEGAMUTS's version of the meatball: a block of tofu on a little plate
   const tx = 112;
   img.rect(tx + 1, 12, 14, 3, 'K');
   img.rect(tx + 2, 12, 12, 2, 'W'); img.rect(tx + 3, 14, 10, 1, 'l');
@@ -1401,7 +1413,7 @@ function makePowerups() {
   img.line(wx2 + 7, 9, wx2 + 13, 3, 'u', 2);
   img.px(wx2 + 9, 6, 'Q'); img.px(wx2 + 11, 4, 'Q'); img.px(wx2 + 12, 4, 'F');   // grill marks / shine
   img.px(wx2 + 3, 4, 'L'); img.px(wx2 + 4, 2, 'L'); img.px(wx2 + 14, 8, 'L');     // smoke
-  // 11 AMAJOANNE's version of the scootmobiel: a bakfiets (cargo bike) full of vegetables
+  // 11 VEGAMUTS's version of the scootmobiel: a bakfiets (cargo bike) full of vegetables
   const fx = 176;
   img.box(fx + 8, 6, 7, 5, 'y'); img.rect(fx + 9, 8, 5, 1, 'w');                  // cargo box
   img.px(fx + 10, 4, 'F'); img.px(fx + 10, 5, 'F'); img.px(fx + 10, 3, 'V'); img.px(fx + 13, 5, 'V'); img.px(fx + 12, 4, 'J');
