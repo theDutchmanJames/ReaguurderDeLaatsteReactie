@@ -599,6 +599,38 @@ function drawPollepel(img, hand, [ax, ay], [bx, by]) {
   }
 }
 
+// AMAJOANNE's weapon: a cardboard protest sign on a wooden stick, with red
+// protest scribbles ("VLEES IS MOORD!" does not fit at this size, she shouts it).
+function drawBord(img, hand, [ax, ay], [bx, by]) {
+  const [hx, hy] = hand;
+  const da = Math.hypot(ax - hx, ay - hy), db = Math.hypot(bx - hx, by - hy);
+  let [ex, ey] = da > db ? [ax, ay] : [bx, by];
+  let len = Math.hypot(ex - hx, ey - hy) || 1;
+  const ux = (ex - hx) / len, uy = (ey - hy) / len;
+  len = 6;
+  ex = hx + ux * len; ey = hy + uy * len;
+  const px = -uy, py = ux;
+  img.line(hx - ux * 2, hy - uy * 2, ex, ey, 'K', 4);
+  img.line(hx - ux * 2, hy - uy * 2, ex, ey, 'y', 2);
+  // the sign: 9 deep along the stick, 13 wide across it, drawn per pixel
+  for (let y = Math.floor(ey - 12); y <= ey + 12; y++) {
+    for (let x = Math.floor(ex - 12); x <= ex + 12; x++) {
+      const dx = x - ex, dy = y - ey;
+      const a = dx * ux + dy * uy, b = dx * px + dy * py;
+      if (a < -0.5 || a > 9.5 || Math.abs(b) > 6.8) continue;
+      let c = 'K';
+      if (a > 0.5 && a < 8.5 && Math.abs(b) < 5.8) {
+        c = 'W';
+        if (b > 4.5 || a < 1.5) c = 'L';                              // cardboard edge shading
+        const row = Math.round(a), col = Math.round(b);
+        if ((row === 3 || row === 6) && Math.abs(col) <= 4 && (col + row) % 3 !== 0) c = 'M';   // red letters
+        if (row === 6 && col === 5) c = 'M';                           // "!"
+      }
+      img.px(x, y, c);
+    }
+  }
+}
+
 function drawOpaFrame(f, weapon = 'keyboard', ch = OPA) {
   const img = new Img(48, 48);
   const dy = f.dy;
@@ -616,6 +648,7 @@ function drawOpaFrame(f, weapon = 'keyboard', ch = OPA) {
     : weapon === 'klus' ? drawKlushamer(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
     : weapon === 'gitaar' ? drawGitaar(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
     : weapon === 'pollepel' ? drawPollepel(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
+    : weapon === 'bord' ? drawBord(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
     : drawKeyboard(img, P(f.kb[0]), P(f.kb[1]));
   if (f.kbBehind) drawWeapon();
   img.stamp(ch.torso(), O + 9 + (ch.torsoDx ?? 0), 17 + dy);
@@ -640,8 +673,8 @@ function makeOpa() {
 
 function makeAmazone() {
   const sheet = new Img(48 * OPA_FRAMES.length, 48);
-  // the guitar in all poses; CAPS LOCK frames (12-15) keep a plain keyboard for typing
-  OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f, i >= 12 ? 'keyboard' : 'gitaar', AMAZONE), i * 48, 0));
+  // the protest sign in all poses; CAPS LOCK frames (12-15) keep a plain keyboard for typing
+  OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f, i >= 12 ? 'keyboard' : 'bord', AMAZONE), i * 48, 0));
   sheet.save('sprites/amazone.png');
   const hammer = new Img(48 * 12, 48);
   OPA_FRAMES.slice(0, 12).forEach((f, i) => hammer.blit(drawOpaFrame(f, 'hammer', AMAZONE), i * 48, 0));
@@ -1164,8 +1197,122 @@ function makeScootmobiel() {
   img.save('sprites/scootmobiel.png');
 }
 
+// SNOR's 4x4 (56x30, faces right): a lifted diesel pickup with an open bed
+// at the back (SNOR stands in it), cab, light bar, bull bar, exhaust stack,
+// mud and big tyres. Frame 1 has the wheels turned and a puff of diesel smoke.
+function makeTerreinwagen() {
+  const img = new Img(56 * 2, 30);
+  for (let f = 0; f < 2; f++) {
+    const ox = f * 56;
+    // exhaust stack behind the cab with a smoke puff
+    img.rect(ox + 27, 0, 2, 10, 'K'); img.rect(ox + 27, 1, 1, 8, 'g');
+    if (f === 1) { img.rect(ox + 23, 0, 3, 2, 'g'); img.px(ox + 21, 0, 'm'); }
+    // bed (left) and lower body
+    img.box(ox + 2, 8, 27, 8, 'o');
+    img.rect(ox + 3, 9, 25, 1, 'O');
+    img.box(ox + 2, 13, 52, 9, 'O');
+    img.rect(ox + 3, 14, 50, 1, 'j');
+    img.rect(ox + 3, 20, 50, 1, 'o');
+    // cab
+    img.box(ox + 28, 1, 18, 13, 'O');
+    img.rect(ox + 29, 2, 16, 1, 'j');
+    img.box(ox + 36, 3, 9, 7, 'A');                   // window
+    img.px(ox + 38, 4, 'W'); img.px(ox + 37, 5, 'W');
+    img.rect(ox + 30, 4, 4, 1, 'o'); img.rect(ox + 33, 9, 2, 1, 'K');   // door line, handle
+    for (let x = 30; x < 45; x += 3) img.px(ox + x, 0, 'Y');            // light bar
+    // hood, bull bar, headlight
+    img.box(ox + 45, 7, 9, 7, 'O');
+    img.rect(ox + 46, 8, 7, 1, 'j');
+    img.rect(ox + 53, 7, 3, 13, 'K'); img.rect(ox + 54, 8, 1, 11, 'l');
+    img.rect(ox + 51, 9, 2, 2, 'Y');
+    // mud splashes
+    for (const [x, y] of [[4, 19], [7, 18], [20, 19], [33, 19], [40, 18], [49, 19]]) img.rect(ox + x, y, 2, 2, 'c');
+    // big tyres with fender flares
+    for (const wx of [12, 43]) {
+      img.rect(ox + wx - 8, 14, 17, 2, 'K');
+      img.disc(ox + wx, 23, 6, 'K');
+      img.disc(ox + wx, 23, 3, 'm');
+      img.disc(ox + wx, 23, 1, 'l');
+      const spoke = f ? [[-2, -2], [2, 2]] : [[0, -2], [0, 2]];
+      for (const [dx, dy] of spoke) img.px(ox + wx + dx, 23 + dy, 'K');
+    }
+  }
+  img.save('sprites/terreinwagen.png');
+}
+
+// AMAJOANNE's bakfiets (48x28, faces right): a cargo bike with a wooden box
+// full of vegetables at the front. She stands on the pedals at the back.
+function makeBakfiets() {
+  const img = new Img(48 * 2, 28);
+  const ring = (ox, cx, cy, r, spin) => {
+    for (let a = 0; a < 6.3; a += 0.08) img.px(ox + cx + Math.cos(a) * r, cy + Math.sin(a) * r, 'K');
+    for (let k = 0; k < 4; k++) {
+      const a = spin + k * Math.PI / 2;
+      img.line(ox + cx, cy, ox + cx + Math.round(Math.cos(a) * (r - 1)), cy + Math.round(Math.sin(a) * (r - 1)), 'l', 1);
+    }
+    img.px(ox + cx, cy, 'g');
+  };
+  for (let f = 0; f < 2; f++) {
+    const ox = f * 48;
+    // frame, saddle post, handlebars
+    img.line(ox + 9, 21, ox + 18, 21, 'K', 2);
+    img.line(ox + 18, 21, ox + 28, 19, 'K', 2);
+    img.line(ox + 14, 21, ox + 17, 9, 'g', 2);
+    img.rect(ox + 15, 8, 5, 2, 'K');                                // saddle
+    img.line(ox + 26, 19, ox + 25, 6, 'g', 2);
+    img.rect(ox + 23, 5, 5, 2, 'K'); img.px(ox + 28, 5, 'Y');      // handlebar + bell
+    img.disc(ox + 18, 21, 2, 'g');                                  // pedals / chainring
+    img.px(ox + 18 + (f ? 2 : -2), 21 + (f ? -1 : 1), 'K');
+    // the wooden cargo box
+    img.box(ox + 28, 9, 19, 11, 'y');
+    img.rect(ox + 29, 10, 17, 1, 'B');
+    img.rect(ox + 29, 14, 17, 1, 'w');
+    img.rect(ox + 29, 18, 17, 1, 'w');
+    // vegetables sticking out: carrots, a cabbage, a leek
+    img.line(ox + 31, 9, ox + 30, 4, 'F', 2); img.px(ox + 30, 2, 'V'); img.px(ox + 29, 3, 'I'); img.px(ox + 31, 2, 'J');
+    img.line(ox + 34, 9, ox + 34, 5, 'F', 2); img.px(ox + 34, 3, 'V'); img.px(ox + 35, 3, 'J');
+    img.disc(ox + 39, 7, 3, 'I'); img.disc(ox + 39, 7, 2, 'V'); img.px(ox + 38, 6, 'J');
+    img.line(ox + 44, 9, ox + 45, 1, 'L', 2); img.line(ox + 45, 4, ox + 46, 0, 'V', 2);
+    // wheels
+    ring(ox, 9, 21, 6, f * 0.4);
+    ring(ox, 40, 23, 4, f * 0.4);
+  }
+  img.save('sprites/bakfiets.png');
+}
+
+// OMA's boodschappenkarretje (38x26, faces right): a shopping trolley she
+// pushes in front of her, full of bread, cheese and a bottle of dry white.
+function makeKarretje() {
+  const img = new Img(38 * 2, 26);
+  for (let f = 0; f < 2; f++) {
+    const ox = f * 38;
+    // handle on the left (where OMA holds it) and the push bar
+    img.rect(ox + 0, 5, 5, 2, 'K'); img.rect(ox + 1, 5, 3, 1, 'P');
+    img.line(ox + 3, 6, ox + 7, 9, 'K', 1);
+    // the shopping: baguette, white wine bottle, cheese wedge, leek
+    img.line(ox + 10, 9, ox + 15, 1, 'K', 4); img.line(ox + 10, 9, ox + 15, 1, 'B', 2); img.px(ox + 13, 4, 'y'); img.px(ox + 12, 6, 'y');
+    img.rect(ox + 19, 2, 4, 8, 'K'); img.rect(ox + 20, 3, 2, 6, 'o'); img.rect(ox + 20, 0, 2, 3, 'K'); img.rect(ox + 20, 5, 2, 2, 'W');
+    img.rect(ox + 24, 5, 7, 5, 'K'); img.rect(ox + 25, 6, 5, 3, 'Y'); img.px(ox + 26, 7, 'B'); img.px(ox + 28, 6, 'B');
+    img.line(ox + 31, 9, ox + 34, 2, 'L', 2); img.line(ox + 33, 4, ox + 35, 0, 'V', 2);
+    // wire basket: a trapezoid with a grid
+    for (let y = 8; y <= 18; y++) {
+      const l = 7 + Math.floor((y - 8) / 3), r = 36;
+      for (let x = l; x <= r; x++) {
+        const edge = y === 8 || y === 18 || x === l || x === r;
+        if (edge) img.px(ox + x, y, 'K');
+        else if (x % 3 === 0 || y % 3 === 0) img.px(ox + x, y, 'l');
+      }
+    }
+    // base frame and wheels
+    img.rect(ox + 9, 20, 27, 1, 'K');
+    img.line(ox + 10, 18, ox + 10, 21, 'K', 1); img.line(ox + 35, 18, ox + 35, 21, 'K', 1);
+    for (const wx of [11, 33]) { img.disc(ox + wx, 23, 2, 'K'); img.px(ox + wx, 23, f ? 'l' : 'm'); }
+  }
+  img.save('sprites/karretje.png');
+}
+
 function makePowerups() {
-  const img = new Img(144, 16);
+  const img = new Img(208, 16);
   // 0 banhammer
   img.line(4, 14, 10, 7, 'K', 4); img.line(4, 14, 10, 7, 'y', 2);
   img.box(6, 1, 9, 9, 'P');
@@ -1239,6 +1386,34 @@ function makePowerups() {
   img.rect(bx + 3, 1, 9, 3, 'W'); img.px(bx + 2, 1, '.'); img.px(bx + 12, 1, '.');
   img.rect(bx + 4, 0, 3, 1, 'K'); img.rect(bx + 8, 0, 3, 1, 'K'); img.rect(bx + 5, 0, 1, 1, 'W');
   img.rect(bx + 12, 6, 2, 1, 'K'); img.rect(bx + 13, 7, 1, 4, 'K'); img.rect(bx + 12, 11, 2, 1, 'K');   // handle
+  // 9 SNOR's version of the scootmobiel: a lifted 4x4 pickup
+  const vx = 144;
+  img.box(vx + 1, 6, 14, 5, 'O');                     // body
+  img.box(vx + 7, 2, 6, 5, 'O'); img.rect(vx + 9, 3, 3, 2, 'A');      // cab + window
+  img.rect(vx + 8, 1, 4, 1, 'Y');                     // light bar
+  img.disc(vx + 4, 12, 3, 'K'); img.disc(vx + 12, 12, 3, 'K');
+  img.px(vx + 4, 12, 'm'); img.px(vx + 12, 12, 'm');
+  img.px(vx + 15, 7, 'Y'); img.rect(vx + 2, 9, 3, 1, 'c');           // headlight, mud
+  // 10 SNOR's version of the meatball: a sausage roasted on a stick over the campfire
+  const wx2 = 160;
+  img.line(wx2 + 1, 14, wx2 + 9, 6, 'K', 2); img.line(wx2 + 1, 14, wx2 + 9, 6, 'y', 1);   // stick
+  img.line(wx2 + 7, 9, wx2 + 13, 3, 'K', 4);            // sausage
+  img.line(wx2 + 7, 9, wx2 + 13, 3, 'u', 2);
+  img.px(wx2 + 9, 6, 'Q'); img.px(wx2 + 11, 4, 'Q'); img.px(wx2 + 12, 4, 'F');   // grill marks / shine
+  img.px(wx2 + 3, 4, 'L'); img.px(wx2 + 4, 2, 'L'); img.px(wx2 + 14, 8, 'L');     // smoke
+  // 11 AMAJOANNE's version of the scootmobiel: a bakfiets (cargo bike) full of vegetables
+  const fx = 176;
+  img.box(fx + 8, 6, 7, 5, 'y'); img.rect(fx + 9, 8, 5, 1, 'w');                  // cargo box
+  img.px(fx + 10, 4, 'F'); img.px(fx + 10, 5, 'F'); img.px(fx + 10, 3, 'V'); img.px(fx + 13, 5, 'V'); img.px(fx + 12, 4, 'J');
+  img.line(fx + 3, 12, fx + 9, 11, 'g', 1); img.line(fx + 5, 12, fx + 6, 5, 'g', 1); img.rect(fx + 5, 4, 3, 1, 'K');
+  for (const [cx, r] of [[3, 3], [12, 2]]) for (let a = 0; a < 6.3; a += 0.3) img.px(fx + cx + Math.cos(a) * r, 12 + Math.sin(a) * r, 'K');
+  // 12 OMA's version of the scootmobiel: a shopping trolley with bread and wine
+  const kx = 192;
+  img.line(kx + 1, 4, kx + 4, 4, 'K', 1);                                       // handle
+  for (let y = 5; y < 11; y++) img.rect(kx + 3 + Math.floor((y - 5) / 3), y, 11 - Math.floor((y - 5) / 3), 1, y % 2 ? 'K' : 'l');
+  img.line(kx + 5, 3, kx + 7, 0, 'B', 2); img.rect(kx + 10, 1, 2, 4, 'o'); img.px(kx + 10, 0, 'K');   // bread, wine
+  img.rect(kx + 4, 11, 10, 1, 'K');
+  img.disc(kx + 5, 13, 1, 'K'); img.disc(kx + 12, 13, 1, 'K');
   img.save('sprites/powerups.png');
 
   // The hat as worn on Opa's head (16x10), facing right
@@ -2156,6 +2331,9 @@ makeLiveblog();
 makeOpiniestuk();
 makeFactchecker();
 makeScootmobiel();
+makeTerreinwagen();
+makeBakfiets();
+makeKarretje();
 makeModerator();
 makeAtticFar();
 makeAtticMid();

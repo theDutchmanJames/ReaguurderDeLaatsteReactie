@@ -35,6 +35,8 @@ const BAN_WOORDEN = ['WEGGEJORIST!', 'WEGGEJORIST!', 'WEGGEJORIST!', 'WEGGEJORIS
 
 // Opa's head moves up/down by this much in some animation frames (see make-art.mjs)
 const OVERREDEN = ['OVERREDEN!', 'TOET TOET!', 'OPZIJ!', 'PLAATS MAKEN!'];
+// the default vehicle of the scootmobiel power-up (a character can bring its own)
+const SCOOTMOBIEL = { key: 'scootmobiel', anim: 'scoot', lift: 0, dx: -2, tekst: 'UIT DE WEG!', op: 'ACCU LEEG...', woorden: OVERREDEN, geluid: 'toet' };
 const BETAAL_NEE = ['IK BETAAL NIET!', '4,99 EURO?!', 'NEE!', 'ABONNEMENT?!'];
 const HEAD_DY = { 1: 1, 3: -1, 5: -1, 6: -1, 13: 1, 15: 1 };
 
@@ -132,6 +134,7 @@ export class GameScene extends Phaser.Scene {
 
     // --- power-ups ---
     this.speler = spelerVan(this.registry);
+    this.voertuig = this.speler.voertuig ?? SCOOTMOBIEL;
     this.pickups = level.powerups.map((p) => new Pickup(this, p.col * TILE + 8, p.row * TILE + 8, p.type));
     this.hammerUntil = 0;
     this.koffieUntil = 0;
@@ -203,7 +206,7 @@ export class GameScene extends Phaser.Scene {
     this.breakings = this.physics.add.group();
     this.physics.add.overlap(this.opa, this.breakings, (opa, b) => {
       if (b.dead || opa.dead) return;
-      if (opa.scoot) { this.killEnemy(b, 'mep', OVERREDEN); geluid.sfx('toet'); return; }
+      if (opa.scoot) { this.killEnemy(b, 'mep', this.voertuig.woorden); geluid.sfx(this.voertuig.geluid ?? 'toet'); return; }
       if (opa.hurt(b.damage, b.x)) {
         this.addWoede(WOEDE.perHurt);
         popText(this, opa.x, opa.y - 42, Phaser.Utils.Array.GetRandom(BREAKING_AU), 'black');
@@ -275,8 +278,8 @@ export class GameScene extends Phaser.Scene {
   touchKrantenkop(opa, k) {
     if (k.dead || opa.dead) return;
     if (opa.scoot) {
-      this.killEnemy(k, 'plat', OVERREDEN, 99);
-      geluid.sfx('toet');
+      this.killEnemy(k, 'plat', this.voertuig.woorden, 99);
+      geluid.sfx(this.voertuig.geluid ?? 'toet');
       return;
     }
     const fromAbove = opa.body.velocity.y > 40 && opa.body.bottom <= k.body.top + 8;
@@ -321,7 +324,7 @@ export class GameScene extends Phaser.Scene {
 
   wapenGeluid() {
     const w = this.opa.weapon;
-    return w === 'hammer' ? 'ban' : w === 'klus' ? 'bonk' : w === 'gitaar' ? 'tjoeng' : w === 'pollepel' ? 'tok' : 'scheur';
+    return w === 'hammer' ? 'ban' : w === 'klus' ? 'bonk' : w === 'bord' ? 'bord' : w === 'pollepel' ? 'tok' : 'scheur';
   }
 
   // A paywall takes a few hits before it breaks.
@@ -376,11 +379,17 @@ export class GameScene extends Phaser.Scene {
       this.eersteUntil = this.time.now + POWERUPS.eerste.ms;
       say('EERSTE!!1!');
     } else if (type === 'scoot') {
+      const v = this.voertuig;
       opa.scoot = true;
       this.scootUntil = this.time.now + POWERUPS.scoot.ms;
-      this.scooter.setVisible(true).play('scoot');
-      geluid.sfx('toet');
-      say('UIT DE WEG!');
+      this.scooter.setTexture(v.key).setVisible(true).play(v.anim);
+      // stand IN the vehicle: draw the player a bit higher, keep the hitbox where it is
+      opa.lift = v.lift;
+      opa.scootLopen = !!v.lopen;   // pushing a trolley: keep walking
+      opa.setOrigin(0.5, (24 + v.lift) / 48);
+      opa.body.setOffset(18, 12 + v.lift);
+      geluid.sfx(v.geluid ?? 'toet');
+      say(v.tekst);
     }
   }
 
@@ -407,12 +416,16 @@ export class GameScene extends Phaser.Scene {
     if (opa.scoot && (time > this.scootUntil || opa.dead)) {
       opa.scoot = false;
       this.scooter.setVisible(false).stop();
-      popText(this, opa.x, opa.y - 46, 'ACCU LEEG...', 'black');
+      opa.lift = 0;
+      opa.setOrigin(0.5, 0.5);
+      opa.body.setOffset(18, 12);
+      popText(this, opa.x, opa.y - 46, this.voertuig.op, 'black');
     }
-    // the scootmobiel rides along under Opa
+    // the scootmobiel (or SNOR's 4x4) rides along under the player
     if (this.scooter.visible) {
+      const v = this.voertuig;
       this.scooter.setFlipX(opa.flipX);
-      this.scooter.setPosition(Math.round(opa.x + (opa.flipX ? 2 : -2)), Math.round(opa.body.bottom - 11));
+      this.scooter.setPosition(Math.round(opa.x + (opa.flipX ? -v.dx : v.dx)), Math.round(opa.body.bottom + 1 - this.scooter.height / 2));
     }
 
     // tin-foil hat sits on Opa's head
@@ -420,7 +433,7 @@ export class GameScene extends Phaser.Scene {
     if (this.hat.visible) {
       const dy = HEAD_DY[opa.frame.name] ?? 0;
       this.hat.setFlipX(opa.flipX);
-      this.hat.setPosition(Math.round(opa.x + (opa.flipX ? 0 : -1)), Math.round(opa.y - 24 + 3 + dy - 3 + this.speler.hoedDy));
+      this.hat.setPosition(Math.round(opa.x + (opa.flipX ? 0 : -1)), Math.round(opa.y - 24 + 3 + dy - 3 + this.speler.hoedDy - (opa.lift ?? 0)));
     }
 
     // tell the HUD what is active
@@ -758,7 +771,7 @@ export class GameScene extends Phaser.Scene {
   fireComment() {
     const opa = this.opa;
     geluid.sfx('tik');
-    const word = Phaser.Utils.Array.GetRandom(CAPS_WOORDEN);
+    const word = Phaser.Utils.Array.GetRandom(this.speler.caps ?? CAPS_WOORDEN);
     const color = Phaser.Utils.Array.GetRandom([COLORS.pink, COLORS.white, COLORS.white, COLORS.pinkLight]);
     // five heights in random order (never the same twice in a row): some overlap, still readable
     let lane;

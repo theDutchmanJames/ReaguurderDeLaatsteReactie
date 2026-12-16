@@ -20,6 +20,9 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('opiniestuk', 'assets/sprites/opiniestuk.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('factchecker', 'assets/sprites/factchecker.png', { frameWidth: 24, frameHeight: 24 });
     this.load.spritesheet('scootmobiel', 'assets/sprites/scootmobiel.png', { frameWidth: 40, frameHeight: 24 });
+    this.load.spritesheet('terreinwagen', 'assets/sprites/terreinwagen.png', { frameWidth: 56, frameHeight: 30 });
+    this.load.spritesheet('bakfiets', 'assets/sprites/bakfiets.png', { frameWidth: 48, frameHeight: 28 });
+    this.load.spritesheet('karretje', 'assets/sprites/karretje.png', { frameWidth: 38, frameHeight: 26 });
     this.load.spritesheet('breaking', 'assets/sprites/breaking.png', { frameWidth: 64, frameHeight: 16 });
     this.load.image('computer', 'assets/sprites/computer.png');
     this.load.spritesheet('opa_h', 'assets/sprites/opa_banhammer.png', { frameWidth: 48, frameHeight: 48 });
@@ -108,7 +111,7 @@ export class BootScene extends Phaser.Scene {
       a('walk', [2, 3, 4, 5], 9);
       a('jump', [6], 1);
       a('fall', [7], 1);
-      a('attack', [8, 9, 10], sp.wapen === 'klus' || sp.wapen === 'gitaar' ? 14 : 16, 0);
+      a('attack', [8, 9, 10], sp.wapen === 'klus' || sp.wapen === 'bord' ? 14 : 16, 0);
       a('hurt', [11], 1);
       a('rage', [12, 13, 14, 15], 14);
       const h = (name, frames, frameRate, repeat = -1) =>
@@ -127,6 +130,9 @@ export class BootScene extends Phaser.Scene {
     this.anims.create({ key: 'op-walk', frames: this.anims.generateFrameNumbers('opiniestuk', { frames: [0, 1, 2, 3] }), frameRate: 4, repeat: -1 });
     this.anims.create({ key: 'fc-walk', frames: this.anims.generateFrameNumbers('factchecker', { frames: [0, 1, 2, 3] }), frameRate: 8, repeat: -1 });
     this.anims.create({ key: 'scoot', frames: this.anims.generateFrameNumbers('scootmobiel', { frames: [0, 1] }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'bakfiets', frames: this.anims.generateFrameNumbers('bakfiets', { frames: [0, 1] }), frameRate: 6, repeat: -1 });
+    this.anims.create({ key: 'karretje', frames: this.anims.generateFrameNumbers('karretje', { frames: [0, 1] }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: '4x4', frames: this.anims.generateFrameNumbers('terreinwagen', { frames: [0, 1] }), frameRate: 8, repeat: -1 });
     this.anims.create({ key: 'mod-idle', frames: this.anims.generateFrameNumbers('moderator', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
     this.anims.create({ key: 'mod-roll', frames: this.anims.generateFrameNumbers('moderator', { frames: [2, 3] }), frameRate: 12, repeat: -1 });
     this.anims.create({ key: 'paus-idle', frames: this.anims.generateFrameNumbers('klimaatpaus', { frames: [0, 1] }), frameRate: 3, repeat: -1 });

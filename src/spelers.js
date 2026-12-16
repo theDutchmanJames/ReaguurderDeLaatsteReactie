@@ -9,6 +9,8 @@
 //   hoedDy                 how much higher the tin-foil hat sits on his head
 //   mmm                    what they say when eating oma's gehaktballetje (optional)
 //   pickups                their own look for a power-up: { koffie: { frame, tekst } } (optional)
+//   caps                   their own CAPS LOCK MODE comments (optional; default: src/woorden.js)
+//   voertuig               their own vehicle for the scootmobiel power-up (optional)
 
 export const SPELERS = {
   opa: {
@@ -25,6 +27,9 @@ export const SPELERS = {
     wapen: 'keyboard',
     woorden: null,           // null = the normal shouts
   },
+  // SNOR: a rugged, stoic handyman who likes cowboys (hence the hat and the
+  // moustache), big 4x4 diesel off-roaders, campfires, and does not like
+  // the government. He says little. Full stops, not exclamation marks.
   snor: {
     key: 'snor',
     naam: 'SNOR',
@@ -33,12 +38,39 @@ export const SPELERS = {
     hudNaam: 'SNOR',
     icoon: 'hud_icon_snor',
     bukken: 'EEN COWBOY BUKT VOOR NIEMAND.',
-    zitten: 'SNOR MOET EVEN ZITTEN.',
-    gelijk: 'SNOR HEEFT GELIJK!',
+    zitten: 'SNOR GAAT EVEN BIJ HET KAMPVUUR ZITTEN.',
+    gelijk: 'SNOR HEEFT GELIJK. ZONDER VERGUNNING.',
     hoedDy: -4,
     wapen: 'klus',           // the klustoetsenbord: sledgehammer with a keyboard taped on
-    woorden: ['BONK!', 'TIK TIK BONK!', 'KLUSJE GEKLAARD!', 'VASTGETAPET!', 'YEEHAW!', 'OPHEF!'],
-    pickups: { koffie: { frame: 8, tekst: 'YEEHAW, EEN PILSJE!' } },   // beer instead of coffee
+    woorden: ['BONK.', 'GEREGELD.', 'KLUSJE.', 'YEP.', 'DAT IS DAT.', 'ZELF GEFIKST.', 'VASTGETAPET.', 'YEEHAW.'],
+    mmm: 'WORST VAN HET KAMPVUUR. GOED.',
+    pickups: {
+      koffie: { frame: 8, tekst: 'YEEHAW, EEN PILSJE!' },   // beer instead of coffee
+      pil: { frame: 10 },                                    // a campfire sausage instead of the meatball
+      scoot: { frame: 9 },                                   // his 4x4 instead of the scootmobiel
+    },
+    // the scootmobiel power-up becomes his lifted diesel 4x4; he stands in the back
+    voertuig: {
+      key: 'terreinwagen', anim: '4x4', lift: 12, dx: 13,
+      tekst: 'DIESEL.', op: 'TANK LEEG.', woorden: ['PLATGEREDEN.', 'OFFROAD.', 'VROEM.', 'UIT DE WEG.'],
+    },
+    caps: [
+      'BLIJF VAN MIJN DIESEL AF!!',
+      'DEN HAAG KAN DE BOOM IN!!',
+      'IK STOOK WAT IK WIL!!',
+      'KAMPVUUR IS GEEN MISDAAD!!',
+      'MILIEUZONE? NOOIT VAN GEHOORD!!',
+      'ROETFILTER ERUIT!!',
+      'GEEN VERGUNNING NODIG!!',
+      'MIJN ERF, MIJN REGELS!!',
+      'IK REGEL HET ZELF WEL!!',
+      'V8 VOOR ALTIJD!!',
+      'NOG EEN HOUTBLOK EROP!!',
+      'OVERHEID? NEE DANK JE!!',
+      'BELASTING OP DIESEL?! NEE!!',
+      'OFFROAD IS EEN LEVENSSTIJL!!',
+      'YEEHAW!!!',
+    ],
   },
   amazone: {
     key: 'amazone',
@@ -48,14 +80,41 @@ export const SPELERS = {
     hudNaam: 'AMAJOANNE',
     icoon: 'hud_icon_amazone',
     bukken: 'BUKKEN? AMAJOANNE BUIGT VOOR NIEMAND.',
-    zitten: 'AMAJOANNE MOET EVEN ZITTEN.',
+    zitten: 'AMAJOANNE MOET EVEN ZITTEN. MET HAVERMELK.',
     gelijk: 'ZIJ HEEFT ALTIJD GELIJK!',
     hoedDy: -1,
-    wapen: 'gitaar',         // an acoustic guitar, swung like an axe
-    woorden: ['TJOENG!', 'ROCK ON!', 'POWERAKKOORD!', 'AAAIIIII!', 'NEE DUS!', 'DAT DACHT IK NIET!'],
+    wapen: 'bord',           // a cardboard protest sign on a stick
+    // AMAJOANNE is vegan. She will tell you. Again.
+    woorden: ['VLEES IS MOORD!', 'DEMONSTRATIE!', 'WIJ ZIJN HIER!', 'GA EENS LINZEN ETEN!', 'IK BEN VEGAN, HOOR!', 'NEE DUS!', 'ACTIE!'],
+    caps: [
+      'VLEES IS MOORD!!',
+      'HAVERMELK!!1!',
+      'IK BEN VEGAN, HEB IK DAT AL GEZEGD?!',
+      'KOEIEN ZIJN OOK MENSEN!!',
+      'WAT DACHT JE VAN LINZEN?!',
+      'IS DAT LEER?!',
+      'OPA, EET EENS EEN BIETJE!!',
+      'KLIMAATNOODTOESTAND!!',
+      'MINDER VLIEGEN!!1!',
+      'BAMBOE RIETJES!!',
+      'QUINOA!!!',
+      'TOFU IS OOK LEKKER!!',
+      'PLANTAARDIG!!',
+      'DE AARDE HUILT!!',
+      'BIOLOGISCH AFBREEKBAAR!!',
+      'FIETS GEWOON!!',
+      'NOU LEKKER HOOR, PLANT!!',
+    ],
     mmm: 'NOU LEKKER HOOR, PLANT.',
-    pickups: { pil: { frame: 7 } },   // tofu instead of oma's meatball
+    pickups: { pil: { frame: 7 }, scoot: { frame: 11 } },   // tofu instead of oma's meatball, a bakfiets
+    // the scootmobiel power-up becomes a bakfiets full of vegetables
+    voertuig: {
+      key: 'bakfiets', anim: 'bakfiets', lift: 6, dx: 7, geluid: 'bel',
+      tekst: 'BAKFIETS! UITSTOOTVRIJ!', op: 'KETTING ERAF...', woorden: ['RING RING!', 'OPZIJ, IK FIETS!', 'GROENE GOLF!', 'UITSTOOTVRIJ!'],
+    },
   },
+  // OMA: complains about Opa first and foremost, loves good food, and is posh
+  // in how she carries herself ("ordinair!"). Dutch only.
   oma: {
     key: 'oma',
     naam: 'OMA',
@@ -65,13 +124,41 @@ export const SPELERS = {
     icoon: 'hud_icon_oma',
     bukken: 'BUIG ZELF, TRUT!',
     zitten: 'OMA GAAT EVEN ZITTEN. MET EEN DROOG WITJE.',
-    gelijk: 'OMA HEEFT GELIJK. ZOALS ALTIJD.',
+    gelijk: 'OMA HEEFT GELIJK. OPA, AFWASSEN.',
     hoedDy: 0,
     wapen: 'pollepel',       // a wooden cooking spoon
     mmm: 'MMM... MIJN EIGEN GEHAKTBALLETJE!',
-    pickups: { koffie: { frame: 6, tekst: 'EEN DROOG WITJE!' } },   // dry white wine instead of coffee
-    // a posh lady: she only complains about Opa, and about manners
-    woorden: ['FOEI!', 'NET ALS OPA!', 'DAT DOET MEN NIET!', 'HOE ONBESCHOFT!', 'OPA, KIJK NOU!', 'NOU NOU!', 'EERST JE BORD LEEG!', 'TOK!', 'IN JE MANDIEBAK!'],
+    woorden: [
+      'FOEI!', 'NET ALS OPA!', 'ORDINAIR!', 'DAT DOET MEN NIET!', 'HOE ONBESCHOFT!',
+      'OPA, KIJK NOU!', 'EERST JE BORD LEEG!', 'HEB JIJ WEL GEGETEN?', 'IN JE MANDIEBAK!', 'TOK!',
+    ],
+    pickups: {
+      koffie: { frame: 6, tekst: 'EEN DROOG WITJE!' },   // dry white wine instead of coffee
+      scoot: { frame: 12 },                              // her shopping trolley
+    },
+    // the scootmobiel power-up becomes her shopping trolley; she pushes it ahead
+    voertuig: {
+      key: 'karretje', anim: 'karretje', lift: 0, dx: 22, lopen: true, geluid: 'rammel',
+      tekst: 'OPZIJ, IK DOE BOODSCHAPPEN!', op: 'KARRETJE VOL.',
+      woorden: ['OPZIJ!', 'AANSLUITEN, HOOR!', 'MIJN KARRETJE!', 'ORDINAIR!', 'ER KOMT EEN DAME AAN!'],
+    },
+    caps: [
+      'OPA, JE SOKKEN!!',
+      'ZET DIE TV ZACHTER!!',
+      'WIE HEEFT DE KAAS OPGEGETEN?!',
+      'MET JE MOND DICHT ETEN!!',
+      'NIET MET JE SCHOENEN OP DE BANK!!',
+      'ETEN IS KLAAR!! OPA?! OPA!!',
+      'IK ZEG HET AL 50 JAAR!!',
+      'DIT IS GEEN DROOG WITJE!!',
+      'WAAR IS MIJN LEESBRIL?!',
+      'DAT NOEMEN ZE EEN KROKET?!',
+      'ORDINAIR!!!',
+      'OPA, JAS UIT!!',
+      'WIE LAAT DE WC-BRIL OMHOOG?!',
+      'EERST JE GROENTE!!',
+      'IN JE MANDIEBAK!!',
+    ],
   },
 };
 
