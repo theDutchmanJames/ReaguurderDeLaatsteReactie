@@ -1,0 +1,2027 @@
+// Generates all pixel art for Reaguurder as plain PNG files in assets/.
+// Run:  npm run art
+//
+// The PNGs are the "real" art: you can open and repaint them in Piskel or
+// Aseprite. Note: running this script again OVERWRITES the PNGs, so once you
+// start hand-editing a file, stop regenerating it (or remove it from the
+// list at the bottom of this file).
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { encodePNG } from './png.mjs';
+import { CHARS, GLYPHS } from './font.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// ---------------------------------------------------------------------------
+// Palette: 46 colours. Greys, black, white and that unmistakable pink, plus outdoor colours.
+// ---------------------------------------------------------------------------
+export const PALETTE = [
+  ['K', '#000000', 'zwart'],
+  ['k', '#141414', 'bijna zwart'],
+  ['D', '#242424', 'donkergrijs'],
+  ['G', '#333333', 'zijbalk-grijs'],
+  ['g', '#4d4d4d', 'grijs'],
+  ['m', '#7a7a7a', 'middengrijs'],
+  ['l', '#bdbdbd', 'lichtgrijs'],
+  ['L', '#e6e6e6', 'bijna wit'],
+  ['W', '#ffffff', 'wit'],
+  ['P', '#ff2ea0', 'roze'],
+  ['p', '#c4137a', 'donkerroze'],
+  ['q', '#ff8ccc', 'lichtroze'],
+  ['v', '#6b0a42', 'diep roze'],
+  ['S', '#f0ad86', 'huid (blozend)'],
+  ['s', '#d9785a', 'huid schaduw'],
+  ['z', '#9c5a3a', 'huid donker'],
+  ['F', '#e5533d', 'boos rood'],
+  ['C', '#8c5b3c', 'vest'],
+  ['c', '#5f3b26', 'vest donker'],
+  ['B', '#c9965f', 'karton / knopen'],
+  ['T', '#4b5066', 'broek'],
+  ['t', '#30344a', 'broek donker'],
+  ['r', '#b3263f', 'pantoffel'],
+  ['R', '#6e1428', 'pantoffel donker'],
+  ['w', '#6e4a30', 'hout'],
+  ['x', '#4a301f', 'hout donker'],
+  ['y', '#93653f', 'hout licht'],
+  ['E', '#f2f2f2', 'toetsenbord (wit)'],
+  ['e', '#a8a8a8', 'toetsen'],
+  ['N', '#1d2245', 'nachtlucht'],
+  ['n', '#34407a', 'nachtlucht licht'],
+  ['Y', '#ffd65c', 'lamp / maan'],
+  ['O', '#3f6b3a', 'trui groen'],
+  ['o', '#284526', 'trui donkergroen'],
+  ['j', '#6f9450', 'trui mosgroen'],
+  ['A', '#9fd0ee', 'lucht licht'],
+  ['a', '#6aa8d8', 'lucht'],
+  ['Q', '#b0503f', 'baksteen'],
+  ['u', '#73302a', 'baksteen donker'],
+  ['U', '#a39b8e', 'klinkers'],
+  ['Z', '#6e675d', 'klinkers donker'],
+  ['V', '#6cb33f', 'gras'],
+  ['I', '#43812a', 'gras donker'],
+  ['J', '#a3d65f', 'gras licht'],
+  ['M', '#e8423a', 'tulp rood'],
+  ['H', '#2a1810', 'haar donkerbruin'],
+];
+const HEX = Object.fromEntries(PALETTE.map(([k, h]) => [k, h]));
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+// ---------------------------------------------------------------------------
+// Tiny raster image helper
+// ---------------------------------------------------------------------------
+class Img {
+  constructor(w, h) {
+    this.w = w;
+    this.h = h;
+    this.d = new Uint8Array(w * h * 4);
+  }
+  px(x, y, c) {
+    if (!c || c === '.' || c === ' ') return;
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const h = HEX[c];
+    if (!h) throw new Error(`Unknown palette colour "${c}"`);
+    this.d.set([...rgb(h), 255], (y * this.w + x) * 4);
+  }
+  rect(x, y, w, h, c) {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j, c);
+  }
+  box(x, y, w, h, fill, line = 'K') {
+    this.rect(x, y, w, h, line);
+    this.rect(x + 1, y + 1, w - 2, h - 2, fill);
+  }
+  line(x0, y0, x1, y1, c, t = 1) {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    const o = Math.floor((t - 1) / 2);
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n);
+      const y = Math.round(y0 + ((y1 - y0) * k) / n);
+      this.rect(x - o, y - o, t, t, c);
+    }
+  }
+  disc(cx, cy, r, c) {
+    for (let y = -r; y <= r; y++)
+      for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.6) this.px(cx + x, cy + y, c);
+  }
+  stamp(rows, x, y, { flip = false, map = {} } = {}) {
+    const w = Math.max(...rows.map((r) => r.length));
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        let ch = row[i];
+        if (ch === '.' || ch === ' ') continue;
+        const m = map[ch];
+        ch = typeof m === 'function' ? m(i, j) : m ?? ch;
+        this.px(x + (flip ? w - 1 - i : i), y + j, ch);
+      }
+    });
+  }
+  text(str, x, y, c) {
+    for (const ch of str.toUpperCase()) {
+      const g = GLYPHS[ch] ?? GLYPHS['?'];
+      g.forEach((row, j) => [...row].forEach((p, i) => p === '#' && this.px(x + i, y + j, c)));
+      x += 6;
+    }
+  }
+  textCentered(str, cx, y, c) {
+    this.text(str, cx - Math.floor((str.length * 6 - 1) / 2), y, c);
+  }
+  blit(src, dx, dy) {
+    for (let y = 0; y < src.h; y++)
+      for (let x = 0; x < src.w; x++) {
+        const i = (y * src.w + x) * 4;
+        if (src.d[i + 3] === 0) continue;
+        const tx = dx + x, ty = dy + y;
+        if (tx < 0 || ty < 0 || tx >= this.w || ty >= this.h) continue;
+        this.d.set(src.d.subarray(i, i + 4), (ty * this.w + tx) * 4);
+      }
+  }
+  save(rel) {
+    const file = path.join(ROOT, 'assets', rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, encodePNG(this.w, this.h, this.d));
+    console.log('  wrote assets/' + rel.replace(/\\/g, '/'), `(${this.w}x${this.h})`);
+  }
+}
+
+// Simple deterministic random, so the art is the same every run.
+let seed = 1234;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+// ---------------------------------------------------------------------------
+// OPA  (frames are 48x48, Opa's body is centred at x = 24, faces right)
+// ---------------------------------------------------------------------------
+// Modelled on the real Opa: long messy grey-brown hair, grey stubble goatee,
+// ruddy face, angry snarl with teeth, AirPod in his ear. 'h' = streaky hair.
+const HEAD = [
+  '....KKKKKKKK......',
+  '..KKhhhhhhhhKK....',
+  '.KhhhhhhhhhhhhKK..',
+  'KhhhhhhhhhhhhhhhK.',
+  'KhhhhhhhhhhhSSSK..',
+  'KhhhhhhhhSSSSSSK..',
+  '.KhhhhhhSSKKKSSSK.',
+  'KhhhhhhsSSSSSKKSK.',
+  'KhhhhhsWsSWWKSSSK.',
+  '.KhhhhsWsSSSSSSSSK',
+  'KhhhhhhssSSSSsSSSK',
+  'KhhhhhhhsSSSsssssK',
+  '.KhhhhhhKSSSSSSSK.',
+  '.KhhhhhKKsSmKKKKK.',
+  '..KhhhhKKmlKmlmlK.',
+  '...KKKK.KlmlmlmK..',
+  '........KKmlmlK...',
+  '..........KKKK....',
+];
+// Wavy, swept-back hair: soft horizontal waves, mostly grey with a hint of brown.
+const HAIR = ['m', 'l', 'm', 'g', 'l', 'y', 'm', 'L'];
+const hair = (i, j) => HAIR[(Math.floor((j + Math.round(1.4 * Math.sin(i * 0.8))) / 2) + 8) % HAIR.length];
+
+// Forest-green country sweater: ribbed collar, a Nordic band of little pine
+// trees across the chest, cable knit below.
+const TORSO = [
+  '...KKKKKKKK...',
+  '..KjjjjjjjjK..',
+  '.KOjOOOOOjOOK.',
+  '.KooooooooooK.',
+  '.KoLooLooLoooK',
+  '.KLLLLLLLLLooK',
+  '.KoyooyooyoooK',
+  '.KOjOOOOOOjOOK',
+  '.KOoOOOOOOoOOK',
+  '.KOjOOOOOOjOOK',
+  '.KOoOOOOOOoOOK',
+  '.KOjOOOOOOjOOK',
+  '.KjjjjjjjjjjK.',
+  '..KKKKKKKKKK..',
+];
+
+const SLIPPER = ['.KKKKK..', 'KrrrrrK.', 'KrRrRrrK', '.KKKKKKK'];
+
+const O = 8; // x offset of the 32px-wide body inside a 48px frame
+
+function drawLeg(img, x, lift, back, ch = OPA) {
+  const top = 33, bottom = 43 - lift;
+  img.rect(x, top, 5, bottom - top + 1, 'K');
+  const [legF, legB] = ch.leg ?? ['T', 't'];
+  img.rect(x + 1, top, 3, bottom - top + 1, back ? legB : legF);
+  img.stamp(ch.foot, x - 1, bottom + 1, { map: back ? ch.footBack : {} });
+}
+
+// White keyboard seen from above: a 5px-wide body with two rows of keys and a
+// space bar, drawn along the line from (x0,y0) to (x1,y1) at any angle.
+function drawKeyboard(img, [x0, y0], [x1, y1]) {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const ux = (x1 - x0) / len, uy = (y1 - y0) / len; // along the keyboard
+  const px = -uy, py = ux;                           // across the keyboard
+  const at = (k, o, c) => img.px(x0 + ux * k + px * o, y0 + uy * k + py * o, c);
+  img.line(x0, y0, x1, y1, 'K', 7);
+  // body: grey gaps between the keys, light frame edge
+  for (let k = -1; k <= len + 1; k += 0.5) {
+    for (let o = -2; o <= 2; o += 0.5) at(k, o, 'e');
+    at(k, 2.5, 'l');
+  }
+  // keys: two staggered rows, plus a long space bar near the far end
+  const spaceFrom = len * 0.45, spaceTo = len * 0.8;
+  for (let k = 0; k <= len; k += 0.5) {
+    const ki = Math.round(k);
+    if (ki % 2 === 0) at(k, -1.5, 'E');
+    if (ki % 2 === 1) at(k, 0, 'E');
+    if (k >= spaceFrom && k <= spaceTo) at(k, 1.5, 'E');
+    else if (ki % 2 === 0) at(k, 1.5, 'E');
+  }
+}
+
+function drawArm(img, [sx, sy], [hx, hy], sleeve = 'O') {
+  img.line(sx, sy, hx, hy, 'K', 4);
+  img.line(sx, sy, hx, hy, sleeve, 2);
+  img.rect(hx - 2, hy - 2, 5, 5, 'K');
+  img.rect(hx - 1, hy - 1, 3, 3, 'S');
+}
+
+// One entry per animation frame. Coordinates are in 32px body space (+O).
+const OPA_FRAMES = [
+  // 0-1 idle (breathing)
+  { legs: [[11, 0], [16, 0]], dy: 0, hand: [21, 29], kb: [[25, 23], [25, 39]] },
+  { legs: [[11, 0], [16, 0]], dy: 1, hand: [21, 30], kb: [[25, 24], [25, 40]] },
+  // 2-5 walk
+  { legs: [[10, 0], [18, 0]], dy: 0, hand: [22, 29], kb: [[26, 23], [26, 39]] },
+  { legs: [[13, 2], [15, 0]], dy: -1, hand: [21, 28], kb: [[25, 22], [25, 38]] },
+  { legs: [[18, 0], [10, 0]], dy: 0, hand: [20, 29], kb: [[24, 23], [24, 39]] },
+  { legs: [[15, 0], [13, 2]], dy: -1, hand: [21, 28], kb: [[25, 22], [25, 38]] },
+  // 6 jump, 7 fall
+  { legs: [[10, 4], [17, 2]], dy: -1, hand: [27, 19], kb: [[29, 4], [29, 20]] },
+  { legs: [[11, 0], [17, 1]], dy: 0, hand: [26, 22], kb: [[27, 7], [31, 23]] },
+  // 8-10 attack: wind-up, swing, follow-through
+  { legs: [[10, 0], [18, 0]], dy: 0, hand: [14, 9], kb: [[16, 9], [3, 1]], kbBehind: true },
+  {
+    legs: [[10, 0], [18, 0]], dy: 0, hand: [25, 18], kb: [[25, 19], [36, 5]],
+    extra: (img) => {
+      // motion swoosh
+      for (const [x, y] of [[38, 4], [40, 7], [41, 11], [41, 15], [40, 19], [38, 22]]) img.px(O + x, y, 'W');
+      for (const [x, y] of [[36, 3], [39, 9], [40, 13], [39, 17]]) img.px(O + x, y, 'L');
+    },
+  },
+  {
+    legs: [[10, 0], [18, 0]], dy: 0, hand: [25, 25], kb: [[25, 25], [38, 25]],
+    extra: (img) => {
+      // keys flying off
+      img.rect(O + 38, 18, 2, 2, 'E'); img.px(O + 38, 18, 'e');
+      img.rect(O + 35, 15, 2, 2, 'E');
+      img.px(O + 39, 22, 'L');
+    },
+  },
+  // 11 hurt (red face, flailing)
+  {
+    legs: [[11, 1], [17, 0]], dy: 0, hand: [29, 13], kb: [[31, 2], [31, 17]], face: 'angry',
+    extra: (img) => {
+      for (const [x, y] of [[6, 4], [5, 2], [7, 1], [27, 3], [28, 1], [26, 0]]) img.px(O + x, y, 'L');
+    },
+  },
+  // 12-15 CAPS LOCK MODE: red face, steam from the ears, typing like mad
+  ...[0, 1, 2, 3].map((i) => ({
+    legs: [[11, 0], [16, 0]], dy: i % 2, face: 'angry',
+    kb: [[20, 28], [37, 28]],
+    hand: i % 2 ? [27, 29] : [27, 25],
+    hand2: i % 2 ? [33, 25] : [33, 29],
+    extra: (img) => {
+      const puffs = [
+        [[5, 6], [3, 3], [1, 1]], [[6, 5], [4, 2], [2, 0]],
+        [[5, 7], [2, 4], [3, 1]], [[6, 6], [5, 3], [2, 2]],
+      ][i];
+      for (const [x, y] of puffs) { img.rect(O + x, y, 2, 2, 'L'); img.px(O + x, y, 'W'); }
+      // letters flying off the keys
+      const bits = [[[36, 20], [40, 16]], [[38, 18], [42, 21]], [[37, 15], [41, 19]], [[39, 21], [43, 15]]][i];
+      for (const [x, y] of bits) img.rect(O + x, y, 2, 2, 'W');
+    },
+  })),
+];
+
+// Pink banhammer: handle from the hand, big head at the far end of the weapon line.
+function drawHammer(img, hand, [ax, ay], [bx, by]) {
+  const [hx, hy] = hand;
+  const da = Math.hypot(ax - hx, ay - hy), db = Math.hypot(bx - hx, by - hy);
+  let [ex, ey] = da > db ? [ax, ay] : [bx, by];
+  let len = Math.hypot(ex - hx, ey - hy) || 1;
+  const ux = (ex - hx) / len, uy = (ey - hy) / len;
+  len = Math.min(Math.max(len, 9), 13);
+  ex = hx + ux * len; ey = hy + uy * len;
+  img.line(hx, hy, ex, ey, 'K', 4);
+  img.line(hx, hy, ex, ey, 'y', 2);
+  const px = -uy, py = ux;
+  const at = (a, b, c) => img.px(ex + ux * a + px * b, ey + uy * a + py * b, c);
+  for (let a = -4; a <= 4; a += 0.5) for (let b = -6.5; b <= 6.5; b += 0.5) at(a, b, 'K');
+  for (let a = -3; a <= 3; a += 0.5) for (let b = -5.5; b <= 5.5; b += 0.5) at(a, b, a < -1.5 ? 'q' : a > 1.5 ? 'p' : 'P');
+  for (let b = -4; b <= 4; b += 0.5) at(0, b, 'W');   // white stripe
+}
+
+// ---------------------------------------------------------------------------
+// Playable characters. Each one: how to draw the head, the torso, sleeve
+// colour and footwear. All share the same poses (OPA_FRAMES).
+// ---------------------------------------------------------------------------
+const OPA = {
+  head: (img, dy, angry) => img.stamp(HEAD, O + 7, 3 + dy, { map: angry ? { S: 'F', s: 'z', h: hair } : { h: hair } }),
+  torso: () => TORSO,
+  sleeve: 'O',
+  foot: SLIPPER,
+  footBack: { r: 'R', R: 'v' },
+};
+
+// SNOR: a rugged cowboy. Hat pulled down over his eyes, a huge drooping
+// moustache, red bandana, leather waistcoat over a denim shirt, boots with spurs.
+const COWBOY_TORSO = [
+  '...KKKKKKKK...',
+  '..KMMMMMMMMK..',
+  '.KcCMMMMMMCcK.',
+  '.KcCaMMMMaCcK.',
+  '.KcCaaMMaaCccK',
+  '.KcCaaaaaaCccK',
+  '.KcCaaaaaaaCcK',
+  '.KcCaaaaaaaCcK',
+  '.KcCaaaaaaaCcK',
+  '.KcCaaaaaaaCcK',
+  '.KKKKKKKKKKKKK',
+  '.KkkkkYYkkkkkK',
+  '.KTTTTTTTTTTK.',
+  '..KKKKKKKKKK..',
+];
+const BOOT = ['.KKKKK..', 'KyyyyyK.', 'KyyyyyKK', 'KxxxxxxK'];
+
+// SNOR's head, pixel by pixel (23 wide). Faces right; the hat hides his eyes.
+//   B/y/C = hat, k/G = black hair and moustache, c = shadow under the brim, S/s = skin, g = stubble
+const COWBOY_HEAD = [
+  '.......KKKKKKKK........',
+  '......KyyBBCCBBBK......',
+  '......KyBBBBBBBBK......',
+  '......KxxxxxxxYxK......',
+  '.KK...KxxxxxxxxxK...KK.',
+  'KBBKKKKBBBBBBBBBKKKKBBK',
+  'KyyyyyyyyyyyyyyyyyyyyyK',
+  '.KKKKKKKKKKKKKKKKKKKKK.',
+  '....KkkkcccccccccccK...',
+  '....KkkksSSSSSSSSSSK...',
+  '....KkkksSSSSSSSSSSSK..',
+  '....KkkksSSSSSSSSSSSSK.',
+  '....KkksSSSSSSKKKKKKK..',
+  '....KkksSSSSKKkkkkkkkK.',
+  '....KkksSKKkkkGGGkkkkkK',
+  '....KkkKkkkkkkkkkkkkkkK',
+  '...KkkkkkkKsSSSSKkkkkK.',
+  '...KkkkkkKsSgSgSSKkkkK.',
+  '...KkkkkK.KsSgSSSKkkkK.',
+  '....KkkK..KKsSSKKKkkK..',
+  '....KkkK....KKKK.KkkK..',
+  '.....KK...........KK...',
+];
+
+function drawCowboyHead(img, x, y, angry = false) {
+  img.stamp(COWBOY_HEAD, x, y, { map: angry ? { S: 'F', s: 'z' } : {} });
+}
+
+const SNOR = {
+  head: (img, dy, angry) => drawCowboyHead(img, O + 3, 1 + dy, angry),
+  torso: () => COWBOY_TORSO,
+  sleeve: 'a',
+  foot: BOOT,
+  footBack: { y: 'w', x: 'K' },
+};
+
+// SNOR's "klustoetsenbord": a big grey sledgehammer with a keyboard duct-taped
+// onto the head. Handle from the hand, head at the far end of the weapon line.
+function drawKlushamer(img, hand, [ax, ay], [bx, by]) {
+  const [hx, hy] = hand;
+  const da = Math.hypot(ax - hx, ay - hy), db = Math.hypot(bx - hx, by - hy);
+  let [ex, ey] = da > db ? [ax, ay] : [bx, by];
+  let len = Math.hypot(ex - hx, ey - hy) || 1;
+  const ux = (ex - hx) / len, uy = (ey - hy) / len;
+  len = Math.min(Math.max(len, 10), 14);
+  ex = hx + ux * len; ey = hy + uy * len;
+  img.line(hx, hy, ex, ey, 'K', 4);
+  img.line(hx, hy, ex, ey, 'w', 2);                       // wooden handle
+  const px = -uy, py = ux;
+  const at = (a, b, c) => img.px(ex + ux * a + px * b, ey + uy * a + py * b, c);
+  for (let a = -5; a <= 5; a += 0.5) for (let b = -7.5; b <= 7.5; b += 0.5) at(a, b, 'K');
+  for (let a = -4; a <= 4; a += 0.5) for (let b = -6.5; b <= 6.5; b += 0.5) at(a, b, a < -2.5 ? 'm' : a > 2.5 ? 'G' : 'g');   // steel head
+  // a small keyboard taped onto the middle of the head
+  for (let a = -1.5; a <= 1.5; a += 0.5) for (let b = -3; b <= 3; b += 0.5) at(a, b, 'e');
+  for (let b = -2.5; b <= 2.5; b += 1) { at(-0.5, b, 'E'); at(1, b + 0.5, 'E'); }
+  // silver duct tape over both ends of the keyboard
+  for (const tb of [-4, 3.5]) for (let a = -4.5; a <= 4.5; a += 0.5) at(a, tb, 'L');
+}
+
+// AMAZONE: a tall brunette warrior. Long dark-brown hair in a flowing mane
+// with a gold headband, red lips, bronze armour, gold belt, a short
+// strip skirt, bare arms and legs, laced sandals. H/x/c = dark brown hair, Y/B = gold.
+const AMAZONE_HEAD = [
+  '.....KKKKKKK.......',
+  '...KKHxxxxxcKK.....',
+  '..KHxxxccxxxxxK....',
+  '.KHxxccxxxxxxxxK...',
+  '.KYYYYYYYYYYYYYYK..',
+  'KHxxxxcxxxxxSSSK...',
+  'KHxxxcxxxxxSSSSSK..',
+  'KHxxcxxxxxxSkkkSK..',
+  'KHxxxxxxxsSSSKKKSK.',
+  'KHHxxxxxxsSSSKWKSSK',
+  'KHxxcxxxxxsSSSSSSsK',
+  'KHxcxxxxxxsSSSSSSSK',
+  'KHxxxxcxxxsSSSSSSK.',
+  'KHxxxcxxxxsSSSSrrK.',
+  '.KHxcxxxxxKsSSSSK..',
+  '.KHxxxxxxxKKsSSK...',
+  '.KHHxcxxxK..KsSK...',
+  '..KHxxxxK...KsSK...',
+  '..KHHxxK...........',
+  '...KHHK............',
+  '....KK.............',
+];
+// Side view (she faces right): curves in profile.
+const AMAZONE_TORSO = [
+  '....KKKKKK....',
+  '...KSSSSSSK...',
+  '..KSSSSSSSSK..',
+  '..KBBBBBBYYYK.',
+  '..KBYBBBBYYYYK',
+  '..KBBBBBBBYYYK',
+  '...KBBBBBBBBK.',
+  '....KSSSSSSK..',
+  '....KYYYYYYK..',
+  '..KKrrrrrrrrK.',
+  '.KrrRrRrrRrRK.',
+  '.KrrRrRrrRrRK.',
+  '.KRKRKRRKRKRK.',
+  '..............',
+];
+const SANDAL = ['.KSSSK..', 'KyySyyK.', 'KSSSSSKK', 'KxxxxxxK'];
+
+const AMAZONE = {
+  head: (img, dy, angry) => img.stamp(AMAZONE_HEAD, O + 6, 2 + dy, { map: angry ? { S: 'F', s: 'z' } : {} }),
+  torso: () => AMAZONE_TORSO,
+  sleeve: 'S',
+  foot: SANDAL,
+  footBack: { S: 's', y: 'x' },
+  leg: ['S', 's'],
+  hips: 'r',
+  torsoDx: 2,
+};
+
+// AMAZONE's weapon: an acoustic guitar, held by the neck and swung like an
+// axe. Neck from the hand, the body at the far end of the weapon line.
+function drawGitaar(img, hand, [ax, ay], [bx, by]) {
+  const [hx, hy] = hand;
+  const da = Math.hypot(ax - hx, ay - hy), db = Math.hypot(bx - hx, by - hy);
+  let [ex, ey] = da > db ? [ax, ay] : [bx, by];
+  let len = Math.hypot(ex - hx, ey - hy) || 1;
+  const ux = (ex - hx) / len, uy = (ey - hy) / len;
+  len = 5;
+  ex = hx + ux * len; ey = hy + uy * len;
+  const px = -uy, py = ux;
+  // headstock just behind the hand
+  const sx = hx - ux * 4, sy = hy - uy * 4;
+  img.line(sx, sy, hx, hy, 'K', 4);
+  img.line(sx, sy, hx, hy, 'D', 2);
+  // neck with frets
+  img.line(hx, hy, ex, ey, 'K', 4);
+  img.line(hx, hy, ex, ey, 'x', 2);
+  for (let k = 2; k < len - 1; k += 2) img.px(hx + ux * k, hy + uy * k, 'l');
+  // body: an acoustic guitar. Two rounded bouts in light wood, dark edge,
+  // a round black sound hole and a dark bridge. Drawn per pixel (inverse
+  // mapping) so the outline has no gaps at any angle.
+  const ell = (a, b, ca, r) => ((a - ca) / (r * 0.8)) ** 2 + (b / r) ** 2 <= 1;
+  const body = (a, b, g) => ell(a, b, 1.5, 3.2 + g) || ell(a, b, 7, 4.5 + g);
+  for (let y = Math.floor(ey - 14); y <= ey + 14; y++) {
+    for (let x = Math.floor(ex - 14); x <= ex + 14; x++) {
+      const dx = x - ex, dy = y - ey;
+      const a = dx * ux + dy * uy, b = dx * px + dy * py;
+      if (!body(a, b, 0.9)) continue;
+      let c = 'K';
+      if (body(a, b, 0)) {
+        c = b < -2 ? 'B' : b > 2.2 ? 'y' : 'Y';
+        if (Math.hypot(a - 3, b) <= 1.3) c = 'K';                      // sound hole
+        else if (Math.abs(a - 8) < 0.6 && Math.abs(b) <= 2) c = 'x';   // bridge
+        else if (Math.abs(b) < 0.5 && a < 8) c = 'l';                  // strings
+      }
+      img.px(x, y, c);
+    }
+  }
+}
+
+function drawOpaFrame(f, weapon = 'keyboard', ch = OPA) {
+  const img = new Img(48, 48);
+  const dy = f.dy;
+  const P = ([x, y]) => [O + x, y];
+  // legs: back leg first (darker), then hips, then front leg
+  drawLeg(img, O + f.legs[0][0], f.legs[0][1], true, ch);
+  img.rect(O + 11, 31, 12, 3, 'K');
+  img.rect(O + 12, 31, 10, 2, ch.hips ?? 'T');
+  drawLeg(img, O + f.legs[1][0], f.legs[1][1], false, ch);
+  if (ch === SNOR) { // spurs on the boots
+    for (const [lx, lift] of f.legs) img.px(O + lx - 2, 45 - lift, 'l');
+  }
+  const drawWeapon = () => weapon === 'hammer'
+    ? drawHammer(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
+    : weapon === 'klus' ? drawKlushamer(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
+    : weapon === 'gitaar' ? drawGitaar(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
+    : drawKeyboard(img, P(f.kb[0]), P(f.kb[1]));
+  if (f.kbBehind) drawWeapon();
+  img.stamp(ch.torso(), O + 9 + (ch.torsoDx ?? 0), 17 + dy);
+  ch.head(img, dy, f.face === 'angry');
+  if (!f.kbBehind) drawWeapon();
+  if (f.hand2) drawArm(img, [O + 15, 20 + dy], P(f.hand2), ch.sleeve);
+  drawArm(img, [O + 18, 20 + dy], P(f.hand), ch.sleeve);
+  f.extra?.(img);
+  return img;
+}
+
+function makeOpa() {
+  const sheet = new Img(48 * OPA_FRAMES.length, 48);
+  OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f), i * 48, 0));
+  sheet.save('sprites/opa.png');
+  // Same poses 0-11 with the banhammer instead of the keyboard
+  const hammer = new Img(48 * 12, 48);
+  OPA_FRAMES.slice(0, 12).forEach((f, i) => hammer.blit(drawOpaFrame(f, 'hammer'), i * 48, 0));
+  hammer.save('sprites/opa_banhammer.png');
+}
+
+function makeAmazone() {
+  const sheet = new Img(48 * OPA_FRAMES.length, 48);
+  // the guitar in all poses; CAPS LOCK frames (12-15) keep a plain keyboard for typing
+  OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f, i >= 12 ? 'keyboard' : 'gitaar', AMAZONE), i * 48, 0));
+  sheet.save('sprites/amazone.png');
+  const hammer = new Img(48 * 12, 48);
+  OPA_FRAMES.slice(0, 12).forEach((f, i) => hammer.blit(drawOpaFrame(f, 'hammer', AMAZONE), i * 48, 0));
+  hammer.save('sprites/amazone_banhammer.png');
+}
+
+function makeSnor() {
+  const sheet = new Img(48 * OPA_FRAMES.length, 48);
+  // the klustoetsenbord in all poses; CAPS LOCK frames (12-15) keep a plain keyboard for typing
+  OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f, i >= 12 ? 'keyboard' : 'klus', SNOR), i * 48, 0));
+  sheet.save('sprites/snor.png');
+  const hammer = new Img(48 * 12, 48);
+  OPA_FRAMES.slice(0, 12).forEach((f, i) => hammer.blit(drawOpaFrame(f, 'hammer', SNOR), i * 48, 0));
+  hammer.save('sprites/snor_banhammer.png');
+}
+
+// ---------------------------------------------------------------------------
+// TILES (16x16): 0 floor top, 1 floor fill, 2 moving box, 3 old suitcase
+// ---------------------------------------------------------------------------
+function makeTiles() {
+  const t = new Img(80, 16);
+  // 0 floor top: floorboards
+  t.rect(0, 0, 16, 16, 'w');
+  t.rect(0, 0, 16, 1, 'y');
+  t.rect(0, 7, 16, 1, 'x');
+  t.rect(0, 15, 16, 1, 'x');
+  t.rect(5, 1, 1, 6, 'x');
+  t.rect(12, 8, 1, 7, 'x');
+  t.px(2, 3, 'K'); t.px(9, 3, 'K'); t.px(3, 11, 'K'); t.px(14, 11, 'K');
+  t.px(8, 10, 'y'); t.px(9, 10, 'y'); t.px(1, 5, 'y');
+  // 1 floor fill: darker joists
+  t.rect(16, 0, 16, 16, 'x');
+  t.rect(16, 7, 16, 1, 'K');
+  t.rect(16 + 9, 0, 1, 7, 'K');
+  t.rect(16 + 3, 8, 1, 8, 'K');
+  t.px(16 + 12, 11, 'w'); t.px(16 + 6, 3, 'w');
+  // 2 cardboard moving box
+  t.box(32, 0, 16, 16, 'B');
+  t.rect(33, 1, 14, 3, 'C');
+  t.rect(39, 1, 2, 6, 'L');
+  t.rect(46, 4, 1, 11, 'C');
+  t.rect(33, 14, 13, 1, 'C');
+  t.rect(35, 8, 5, 4, 'P'); t.rect(36, 9, 3, 1, 'W'); t.px(36, 10, 'W');
+  // 3 old suitcase
+  t.box(48, 0, 16, 16, 'c');
+  t.rect(49, 1, 14, 1, 'C');
+  t.rect(52, 1, 2, 14, 'x');
+  t.rect(58, 1, 2, 14, 'x');
+  t.rect(54, 1, 4, 1, 'l'); t.rect(54, 2, 1, 1, 'l'); t.rect(57, 2, 1, 1, 'l');
+  t.px(50, 12, 'P'); t.px(61, 4, 'q');
+  // 4 shelf plank (one-way platform): plank on top, brackets underneath
+  t.box(64, 0, 16, 5, 'y');
+  t.rect(65, 1, 14, 1, 'B');
+  t.rect(65, 3, 14, 1, 'w');
+  t.line(66, 5, 69, 9, 'K', 2);
+  t.line(77, 5, 74, 9, 'K', 2);
+  t.px(64, 4, 'x'); t.px(79, 4, 'x');
+  t.save('tiles/zolder.png');
+}
+
+// ---------------------------------------------------------------------------
+// PROPS (16x20): 0 newspaper stack, 1 stack being hit, 2 LEGO brick
+// ---------------------------------------------------------------------------
+function drawPaper(img, x, y, w, masthead) {
+  img.box(x, y, w, 4, 'W');
+  if (masthead) {
+    img.rect(x + 1, y + 1, w - 2, 1, 'P');
+    img.rect(x + 2, y + 2, w - 5, 1, 'm');
+  } else img.rect(x + 2, y + 2, w - 4, 1, 'l');
+}
+function makeProps() {
+  const p = new Img(112, 20);
+  // 0 stack
+  drawPaper(p, 1, 16, 14, false);
+  drawPaper(p, 2, 13, 13, false);
+  drawPaper(p, 1, 10, 14, false);
+  drawPaper(p, 2, 7, 13, false);
+  p.box(1, 1, 14, 7, 'W');
+  p.rect(2, 2, 12, 2, 'P');
+  p.rect(3, 2, 2, 1, 'W'); p.rect(6, 2, 1, 1, 'W'); p.rect(8, 2, 3, 1, 'W');
+  p.rect(3, 5, 6, 1, 'm'); p.rect(10, 5, 3, 1, 'g');
+  // 1 hit: squashed & skewed
+  drawPaper(p, 16 + 0, 16, 16, false);
+  drawPaper(p, 16 + 2, 13, 14, false);
+  drawPaper(p, 16 + 0, 10, 15, false);
+  p.box(16 + 2, 4, 14, 7, 'W');
+  p.rect(16 + 3, 5, 12, 2, 'P');
+  p.rect(16 + 4, 8, 7, 1, 'm');
+  p.px(16 + 1, 1, 'W'); p.px(16 + 14, 0, 'W'); p.px(16 + 15, 2, 'L');
+  // 2 lego brick (bottom of the cell)
+  p.box(32 + 3, 14, 10, 6, 'P', 'v');
+  p.rect(32 + 4, 15, 8, 1, 'q');
+  p.box(32 + 4, 12, 3, 3, 'P', 'v');
+  p.box(32 + 9, 12, 3, 3, 'P', 'v');
+  p.px(32 + 5, 13, 'q'); p.px(32 + 10, 13, 'q');
+  // 6 red tape (Brussels' LEGO): a tangled roll of red tape
+  p.disc(96 + 8, 15, 4, 'M'); p.disc(96 + 8, 15, 2, 'u'); p.px(96 + 8, 15, 'K');
+  p.line(96 + 11, 17, 96 + 15, 19, 'M', 2); p.line(96 + 4, 18, 96 + 1, 19, 'M', 1);
+  p.line(96 + 12, 13, 96 + 14, 10, 'M', 1); p.px(96 + 6, 12, 'F');
+  // 5 banana peel (the Binnenhof's LEGO)
+  p.rect(80 + 5, 16, 6, 3, 'Y'); p.rect(80 + 6, 15, 4, 1, 'Y');
+  p.line(80 + 5, 17, 80 + 1, 19, 'Y', 2); p.line(80 + 10, 17, 80 + 14, 19, 'Y', 2); p.line(80 + 8, 15, 80 + 9, 11, 'Y', 2);
+  p.px(80 + 1, 19, 'c'); p.px(80 + 14, 19, 'c'); p.px(80 + 9, 11, 'c'); p.rect(80 + 6, 17, 4, 1, 'B');
+  // 4 cow pat (the meadow's LEGO)
+  p.rect(64 + 1, 17, 14, 3, 'x');
+  p.rect(64 + 3, 15, 10, 2, 'c');
+  p.rect(64 + 5, 14, 6, 1, 'w');
+  p.px(64 + 6, 15, 'y'); p.px(64 + 10, 16, 'y'); p.px(64 + 3, 18, 'c'); p.px(64 + 12, 18, 'c');
+  p.px(64 + 4, 10, 'K'); p.px(64 + 11, 8, 'K'); p.px(64 + 5, 9, 'l'); p.px(64 + 12, 7, 'l');
+  // 3 dog poo (the village's LEGO), with two flies
+  p.rect(48 + 4, 17, 9, 3, 'x');
+  p.rect(48 + 5, 14, 7, 3, 'c');
+  p.rect(48 + 6, 11, 5, 3, 'w');
+  p.rect(48 + 7, 9, 3, 2, 'c');
+  p.px(48 + 8, 8, 'w');
+  p.px(48 + 6, 12, 'y'); p.px(48 + 9, 15, 'y'); p.px(48 + 6, 18, 'c');
+  p.px(48 + 2, 6, 'K'); p.px(48 + 13, 4, 'K'); p.px(48 + 1, 5, 'l'); p.px(48 + 14, 3, 'l');
+  p.save('sprites/props.png');
+}
+
+// PARTICLES (6x6): 0 paper scrap, 1 key cap, 2 pink spark, 3 steam puff
+// ---------------------------------------------------------------------------
+// ENEMIES
+// ---------------------------------------------------------------------------
+// Krantenkop: an angry walking newspaper, 24x24, faces LEFT.
+// Frames: 0-3 walk, 4 squashed flat (stomped).
+function drawKrantenkop(img, ox, { legA, legB, bob }) {
+  const y0 = 2 + bob;
+  // arms (angry fists up)
+  img.line(ox + 5, y0 + 9, ox + 2, y0 + 6, 'K', 1); img.rect(ox + 1, y0 + 4, 2, 2, 'K');
+  img.line(ox + 18, y0 + 9, ox + 21, y0 + 6, 'K', 1); img.rect(ox + 21, y0 + 4, 2, 2, 'K');
+  // paper body
+  img.box(ox + 5, y0, 14, 17, 'W');
+  img.rect(ox + 6, y0 + 1, 12, 3, 'P');                       // masthead
+  img.rect(ox + 7, y0 + 2, 2, 1, 'W'); img.rect(ox + 10, y0 + 2, 1, 1, 'W'); img.rect(ox + 12, y0 + 2, 3, 1, 'W');
+  img.px(ox + 17, y0 + 1, 'q');
+  img.rect(ox + 18, y0 + 1, 1, 15, 'l');                     // page edge shading
+  // angry face: slanted brows, eyes, frown
+  img.line(ox + 6, y0 + 5, ox + 9, y0 + 7, 'K', 1);
+  img.line(ox + 14, y0 + 5, ox + 11, y0 + 7, 'K', 1);
+  img.rect(ox + 7, y0 + 8, 2, 2, 'K'); img.px(ox + 7, y0 + 8, 'W');
+  img.rect(ox + 11, y0 + 8, 2, 2, 'K'); img.px(ox + 11, y0 + 8, 'W');
+  img.rect(ox + 8, y0 + 12, 4, 1, 'K'); img.px(ox + 7, y0 + 13, 'K'); img.px(ox + 12, y0 + 13, 'K');
+  // text lines
+  img.rect(ox + 14, y0 + 9, 3, 1, 'm'); img.rect(ox + 14, y0 + 11, 3, 1, 'm'); img.rect(ox + 14, y0 + 13, 3, 1, 'm');
+  img.rect(ox + 7, y0 + 15, 10, 1, 'l');
+  // legs + shoes (pointing left)
+  const legTop = y0 + 17;
+  for (const [lx, lift] of [legA, legB]) {
+    img.rect(ox + lx, legTop, 1, 21 - legTop - lift + 1, 'K');
+    img.rect(ox + lx - 2, 22 - lift, 3, 2, 'K');
+  }
+}
+
+function makeKrantenkop() {
+  const img = new Img(24 * 5, 24);
+  const frames = [
+    { legA: [9, 0], legB: [14, 0], bob: 0 },
+    { legA: [8, 1], legB: [15, 0], bob: -1 },
+    { legA: [9, 0], legB: [14, 0], bob: 0 },
+    { legA: [10, 0], legB: [13, 1], bob: -1 },
+  ];
+  frames.forEach((f, i) => drawKrantenkop(img, i * 24, f));
+  // 4: squashed flat
+  const ox = 96;
+  img.box(ox + 2, 18, 20, 6, 'W');
+  img.rect(ox + 3, 19, 18, 1, 'P');
+  img.rect(ox + 6, 21, 3, 1, 'K'); img.rect(ox + 14, 21, 3, 1, 'K');
+  img.px(ox + 7, 21, 'W'); img.px(ox + 15, 21, 'W');
+  img.save('sprites/krantenkop.png');
+}
+
+// BREAKING: a news banner racing in low, 64x16, moves LEFT. 2 frames.
+function makeBreaking() {
+  const img = new Img(128, 16);
+  for (let f = 0; f < 2; f++) {
+    const ox = f * 64;
+    // pointy nose on the left
+    for (let k = 0; k < 6; k++) img.rect(ox + 1 + k, 7 - k, 1, 2 + k * 2, 'K');
+    for (let k = 1; k < 6; k++) img.rect(ox + 2 + k, 8 - k, 1, k * 2, 'P');
+    img.box(ox + 7, 2, 50, 12, 'P');
+    img.rect(ox + 8, 3, 48, 1, 'q');
+    img.rect(ox + 8, 12, 48, 1, 'p');
+    img.text('BREAKING', ox + 9, 5, 'W');
+    // speed streaks behind it (right side)
+    const streaks = f === 0 ? [[4, 6], [8, 4], [11, 7]] : [[5, 4], [9, 7], [12, 5]];
+    for (const [y, len] of streaks) img.rect(ox + 58, y, len, 1, 'L');
+  }
+  img.save('sprites/breaking.png');
+}
+
+// THE GOAL: Opa's old computer on a desk, with the comment page on screen. 48x48.
+function makeComputer() {
+  const img = new Img(48, 48);
+  // desk
+  img.box(1, 30, 46, 5, 'y');
+  img.rect(2, 31, 44, 1, 'B');
+  img.box(3, 34, 5, 14, 'w');
+  img.box(40, 34, 5, 14, 'w');
+  img.box(8, 34, 32, 6, 'w');                  // drawer
+  img.rect(22, 36, 4, 1, 'l');
+  // CRT monitor
+  img.box(10, 5, 28, 22, 'E');
+  img.rect(11, 6, 26, 1, 'W');
+  img.box(13, 8, 22, 15, 'K');
+  img.rect(14, 9, 20, 3, 'P');                 // pink site header
+  img.rect(15, 10, 6, 1, 'W');
+  img.rect(14, 13, 20, 9, 'W');                // comment box
+  for (const y of [14, 16, 18]) img.rect(15, y, 12 - (y % 4) * 2, 1, 'm');
+  img.rect(15, 20, 8, 2, 'P');                 // the "Reageer" button
+  img.rect(16, 20, 6, 1, 'q');
+  img.rect(29, 20, 4, 1, 'g');                 // +217
+  img.px(35, 24, 'P');                         // power light
+  img.box(20, 27, 8, 3, 'l');                  // stand
+  // keyboard + coffee mug
+  img.box(12, 28, 16, 3, 'E');
+  for (let x = 14; x < 27; x += 2) img.px(x, 29, 'e');
+  img.box(33, 25, 5, 5, 'W');
+  img.px(38, 27, 'W'); img.px(38, 26, 'K'); img.px(38, 28, 'K');
+  img.rect(34, 26, 3, 1, 'c');
+  img.save('sprites/computer.png');
+}
+
+// ---------------------------------------------------------------------------
+// BOSS: De Moderator (64x64, faces LEFT). A generic forum moderator: black
+// hoodie with MOD on it, headset, rolling office chair, giant pink banhammer.
+// Frames: 0-1 idle, 2-3 rolling, 4 hammer up, 5 hammer slammed down, 6 hurt.
+// ---------------------------------------------------------------------------
+function drawModerator(img, ox, { bob = 0, wheel = 0, hammer = 'rest', hurt = false, lean = 0 }) {
+  const y0 = bob;
+  // office chair: backrest (behind him, on the right), seat, post, base, wheels
+  img.box(ox + 40 + lean, y0 + 18, 8, 26, 'D');
+  img.rect(ox + 41 + lean, y0 + 19, 2, 24, 'g');
+  img.box(ox + 18, y0 + 40, 28, 6, 'D');
+  img.rect(ox + 30, y0 + 46, 4, 7, 'g'); img.rect(ox + 30, y0 + 46, 1, 7, 'K'); img.rect(ox + 33, y0 + 46, 1, 7, 'K');
+  img.box(ox + 16, 53, 32, 3, 'g');
+  for (const [i, wx] of [16, 30, 44].entries()) {
+    img.disc(ox + wx, 58, 3, 'K');
+    img.px(ox + wx + ((wheel + i) % 2 ? 1 : -1), 57, 'm');
+  }
+  // legs: jeans, sitting, sneakers pointing left
+  img.box(ox + 12, y0 + 38, 20, 7, 'T');
+  img.box(ox + 12, y0 + 38, 7, 16 - y0, 'T');
+  img.rect(ox + 13, y0 + 44, 5, 1, 't');
+  img.box(ox + 6, 51, 13, 5, 'W');
+  img.rect(ox + 7, 54, 11, 1, 'l'); img.rect(ox + 8, 52, 3, 1, 'P');
+  // body: black hoodie with pink MOD
+  const face = hurt ? { S: 'W', s: 'L' } : {};
+  img.box(ox + 20 + lean, y0 + 22, 22, 20, 'k');
+  img.rect(ox + 22 + lean, y0 + 23, 18, 1, 'G');
+  img.text('MOD', ox + 23 + lean, y0 + 28, 'P');
+  img.rect(ox + 22 + lean, y0 + 37, 18, 1, 'G');
+  // head in a hood, facing left, with headset and glasses
+  const hx = ox + 20 + lean, hy = y0 + 5;
+  img.box(hx, hy, 20, 19, 'k');                       // hood
+  img.rect(hx + 1, hy + 1, 18, 1, 'G');
+  img.box(hx - 1, hy + 4, 13, 14, face.S ?? 'S');     // face sticking out of the hood
+  img.rect(hx, hy + 5, 11, 1, face.S ?? 'S');
+  img.rect(hx + 9, hy + 6, 2, 11, face.s ?? 's');
+  img.box(hx, hy + 7, 5, 4, 'K'); img.box(hx + 5, hy + 7, 5, 4, 'K');   // glasses
+  img.rect(hx + 1, hy + 8, 3, 2, hurt ? 'W' : 'n'); img.rect(hx + 6, hy + 8, 3, 2, hurt ? 'W' : 'n');
+  img.px(hx + 1, hy + 8, 'W'); img.px(hx + 6, hy + 8, 'W');
+  if (hurt) { img.rect(hx + 2, hy + 13, 5, 3, 'K'); img.rect(hx + 3, hy + 14, 3, 1, 'F'); }
+  else { img.rect(hx + 2, hy + 14, 5, 1, 'K'); img.px(hx + 7, hy + 13, 'K'); }    // smug smile
+  img.px(hx - 2, hy + 11, 's');                                                     // nose
+  // headset: band over the hood, ear cup, microphone to the mouth
+  img.rect(hx + 4, hy - 1, 12, 2, 'g');
+  img.box(hx + 12, hy + 7, 5, 7, 'g'); img.px(hx + 14, hy + 9, 'P');
+  img.line(hx + 12, hy + 13, hx + 4, hy + 16, 'K', 1); img.rect(hx + 2, hy + 15, 3, 2, 'g');
+  // arm + giant pink banhammer
+  const hand = hammer === 'up' ? [ox + 16, y0 + 15] : hammer === 'down' ? [ox + 12, y0 + 34] : [ox + 16, y0 + 31];
+  img.line(ox + 26 + lean, y0 + 25, hand[0], hand[1], 'K', 5);
+  img.line(ox + 26 + lean, y0 + 25, hand[0], hand[1], 'k', 3);
+  const head = hammer === 'up' ? [ox + 0, y0 + 0] : hammer === 'down' ? [ox + 0, y0 + 46] : [ox + 0, y0 + 16];
+  img.line(hand[0], hand[1], head[0] + 9, head[1] + 6, 'K', 4);
+  img.line(hand[0], hand[1], head[0] + 9, head[1] + 6, 'y', 2);
+  img.box(head[0], head[1], 19, 11, 'P');
+  img.rect(head[0] + 1, head[1] + 1, 17, 1, 'q'); img.rect(head[0] + 1, head[1] + 9, 17, 1, 'p');
+  img.text('BAN', head[0] + 1, head[1] + 2, 'W');
+  img.rect(hand[0] - 2, hand[1] - 2, 5, 5, 'K'); img.rect(hand[0] - 1, hand[1] - 1, 3, 3, face.S ?? 'S');
+}
+
+function makeModerator() {
+  const frames = [
+    { bob: 0 }, { bob: 1 },
+    { wheel: 0, lean: -2 }, { wheel: 1, lean: -2, bob: 1 },
+    { hammer: 'up' }, { hammer: 'down', bob: 1 },
+    { hurt: true, hammer: 'up' },
+  ];
+  const img = new Img(64 * frames.length, 64);
+  frames.forEach((f, i) => drawModerator(img, i * 64, f));
+  img.save('sprites/moderator.png');
+
+  // BAN shockwave along the floor (24x12, 2 frames) and the yellow warning card (10x12)
+  const wave = new Img(48, 12);
+  for (let f = 0; f < 2; f++) {
+    const ox = f * 24;
+    for (let k = 0; k < 12; k++) {
+      const h = Math.round(10 * Math.sin((k / 11) * Math.PI)) + (f ? 1 : 0);
+      wave.rect(ox + 6 + k, 12 - h, 1, h, k % 3 === 0 ? 'q' : 'P');
+      wave.px(ox + 6 + k, 12 - h, 'W');
+    }
+    wave.rect(ox + 1, 10 - f, 4, 1, 'L'); wave.rect(ox + 19, 9 + f, 4, 1, 'L');
+  }
+  wave.save('sprites/banwave.png');
+  const card = new Img(10, 12);
+  card.box(0, 0, 10, 12, 'Y');
+  card.rect(1, 1, 8, 1, 'W');
+  card.rect(4, 3, 2, 5, 'K'); card.rect(4, 9, 2, 1, 'K');
+  card.save('sprites/waarschuwing.png');
+}
+
+// POWER-UPS (16x16): 0 banhammer, 1 aluhoedje, 2 bakkie koffie, 3 oma's gehaktballetje
+// ---------------------------------------------------------------------------
+// MORE ENEMIES (all face LEFT, like the walking newspaper)
+// ---------------------------------------------------------------------------
+// Shared little face: brows, eyes and a mouth on a paper body.
+function paperFace(img, x, y, { brows = 'angry', mouth = 'frown' } = {}) {
+  if (brows === 'angry') { img.line(x, y, x + 3, y + 2, 'K', 1); img.line(x + 8, y, x + 5, y + 2, 'K', 1); }
+  img.rect(x + 1, y + 3, 2, 2, 'K'); img.px(x + 1, y + 3, 'W');
+  img.rect(x + 5, y + 3, 2, 2, 'K'); img.px(x + 5, y + 3, 'W');
+  if (mouth === 'frown') { img.rect(x + 2, y + 7, 4, 1, 'K'); img.px(x + 1, y + 8, 'K'); img.px(x + 6, y + 8, 'K'); }
+  if (mouth === 'smug') { img.rect(x + 2, y + 7, 4, 1, 'K'); img.px(x + 6, y + 6, 'K'); }
+}
+function paperLegs(img, ox, top, legs, bottom = 21) {
+  for (const [lx, lift] of legs) {
+    img.rect(ox + lx, top, 1, bottom - top - lift + 1, 'K');
+    img.rect(ox + lx - 2, bottom + 1 - lift, 3, 2, 'K');
+  }
+}
+
+// CLICKBAIT (24x24): 0 lure (a shiny pink prize box), 1 reveal (eyes + teeth), 2-3 chomping hop.
+function makeClickbait() {
+  const img = new Img(24 * 4, 24);
+  const draw = (ox, { teeth, open, dy = 0 }) => {
+    const y = 6 + dy;
+    img.box(ox + 3, y, 18, 16, 'P');
+    img.rect(ox + 4, y + 1, 16, 2, 'q');
+    img.rect(ox + 4, y + 13, 16, 2, 'p');
+    img.rect(ox + 11, y, 2, 16, 'Y');                 // gift ribbon
+    img.rect(ox + 3, y + 6, 18, 2, 'Y');
+    img.rect(ox + 8, y - 4, 3, 4, 'K'); img.rect(ox + 13, y - 4, 3, 4, 'K');   // bow
+    img.rect(ox + 9, y - 3, 1, 2, 'Y'); img.rect(ox + 14, y - 3, 1, 2, 'Y');
+    if (!teeth) { // sparkles: "free stuff!"
+      img.px(ox + 1, y + 2, 'W'); img.px(ox + 22, y + 4, 'W'); img.px(ox + 2, y + 12, 'L');
+      return;
+    }
+    // angry eyes
+    img.line(ox + 4, y + 2, ox + 8, y + 4, 'K', 1); img.line(ox + 19, y + 2, ox + 15, y + 4, 'K', 1);
+    img.rect(ox + 5, y + 4, 3, 2, 'W'); img.px(ox + 5, y + 4, 'K');
+    img.rect(ox + 16, y + 4, 3, 2, 'W'); img.px(ox + 16, y + 4, 'K');
+    // big mouth with zig-zag teeth
+    const mh = open ? 6 : 3;
+    img.rect(ox + 4, y + 8, 16, mh, 'K');
+    img.rect(ox + 5, y + 9, 14, mh - 2, 'v');
+    for (let i = 0; i < 8; i++) { img.px(ox + 5 + i * 2, y + 9, 'W'); img.px(ox + 6 + i * 2, y + 8 + mh - 2, 'W'); }
+  };
+  draw(0, { teeth: false });
+  draw(24, { teeth: true, open: true });
+  draw(48, { teeth: true, open: false, dy: -2 });
+  draw(72, { teeth: true, open: true });
+  img.save('sprites/clickbait.png');
+}
+
+// BETAALMUUR (paywall), 16x64 per frame: 0 whole, 1 cracked, 2 badly cracked.
+function makeBetaalmuur() {
+  const img = new Img(16 * 3, 64);
+  for (let f = 0; f < 3; f++) {
+    const ox = f * 16;
+    img.box(ox, 0, 16, 64, 'g');
+    for (let y = 2; y < 62; y += 6) {             // bricks
+      img.rect(ox + 1, y + 5, 14, 1, 'G');
+      img.rect(ox + ((y / 6) % 2 ? 5 : 10), y, 1, 5, 'G');
+    }
+    img.rect(ox + 1, 1, 14, 1, 'm');
+    // pink sign with € and a padlock
+    img.box(ox + 1, 14, 14, 11, 'P');
+    img.rect(ox + 4, 16, 6, 1, 'W'); img.rect(ox + 3, 17, 2, 5, 'W'); img.rect(ox + 4, 22, 6, 1, 'W');
+    img.rect(ox + 2, 18, 7, 1, 'W'); img.rect(ox + 2, 20, 7, 1, 'W');
+    img.rect(ox + 10, 17, 3, 1, 'Y');
+    img.box(ox + 4, 34, 8, 8, 'Y');                // padlock
+    img.rect(ox + 5, 30, 1, 4, 'K'); img.rect(ox + 10, 30, 1, 4, 'K'); img.rect(ox + 5, 29, 6, 1, 'K');
+    img.rect(ox + 7, 36, 2, 3, 'K');
+    if (f >= 1) { img.line(ox + 3, 44, ox + 8, 52, 'K', 1); img.line(ox + 8, 52, ox + 6, 58, 'K', 1); img.line(ox + 12, 6, ox + 9, 12, 'K', 1); }
+    if (f >= 2) { img.line(ox + 13, 26, ox + 9, 33, 'K', 1); img.line(ox + 2, 27, ox + 5, 31, 'K', 1); img.line(ox + 11, 46, ox + 14, 55, 'K', 1); img.rect(ox + 12, 0, 4, 3, 'D'); }
+  }
+  img.save('sprites/betaalmuur.png');
+}
+
+// LIVEBLOG (24x24): a grumpy laptop with a red LIVE light. 0-1 blinking, 2 hurt.
+function makeLiveblog() {
+  const img = new Img(24 * 3, 24);
+  for (let f = 0; f < 3; f++) {
+    const ox = f * 24;
+    img.box(ox + 3, 3, 18, 14, 'g');              // screen lid
+    img.box(ox + 5, 5, 14, 10, f === 2 ? 'F' : 'W');
+    img.rect(ox + 6, 6, 12, 2, 'P');
+    img.rect(ox + 7, 9, 9, 1, 'm'); img.rect(ox + 7, 11, 7, 1, 'm'); img.rect(ox + 7, 13, 8, 1, 'm');
+    img.disc(ox + 17, 4, 2, 'K');                 // LIVE light
+    img.disc(ox + 17, 4, 1, f === 1 ? 'r' : 'M');
+    img.rect(ox + 1, 17, 22, 4, 'K');             // keyboard base
+    img.rect(ox + 2, 18, 20, 2, 'l');
+    for (let x = 3; x < 21; x += 2) img.px(ox + x, 18, 'E');
+    img.rect(ox + 6, 21, 3, 2, 'K'); img.rect(ox + 15, 21, 3, 2, 'K');   // stubby feet
+  }
+  img.save('sprites/liveblog.png');
+  // the little "UPDATE" papers it sends out (12x12, 2 frames)
+  const u = new Img(24, 12);
+  for (let f = 0; f < 2; f++) {
+    const ox = f * 12;
+    u.box(ox + 2, 0, 9, 8, 'W');
+    u.rect(ox + 3, 1, 7, 1, 'P');
+    u.px(ox + 4, 3, 'K'); u.px(ox + 7, 3, 'K');
+    u.rect(ox + 4, 5, 4, 1, 'K');
+    u.rect(ox + 4, 8, 1, 3 - f, 'K'); u.rect(ox + 8, 8, 1, 2 + f, 'K');
+    u.rect(ox + 3, 11 - f, 2, 1, 'K'); u.rect(ox + 7, 10 + f, 2, 1, 'K');
+  }
+  u.save('sprites/updateje.png');
+}
+
+// OPINIESTUK (32x32): a fat, smug folded newspaper with glasses and a pipe.
+// 0-3 walk, 4 hurt.
+function makeOpiniestuk() {
+  const img = new Img(32 * 5, 32);
+  const legsets = [[[11, 0], [20, 0]], [[10, 1], [21, 0]], [[11, 0], [20, 0]], [[12, 0], [19, 1]]];
+  for (let f = 0; f < 5; f++) {
+    const ox = f * 32, y0 = f % 2 ? 1 : 0;
+    // arms crossed / fists
+    img.line(ox + 4, y0 + 14, ox + 1, y0 + 10, 'K', 2);
+    img.line(ox + 27, y0 + 14, ox + 30, y0 + 10, 'K', 2);
+    img.box(ox + 4, y0 + 2, 24, 24, f === 4 ? 'q' : 'W');
+    img.rect(ox + 5, y0 + 3, 22, 4, 'v');                         // dark masthead: OPINIE
+    img.rect(ox + 7, y0 + 4, 3, 2, 'W'); img.rect(ox + 11, y0 + 4, 4, 2, 'W'); img.rect(ox + 16, y0 + 4, 6, 2, 'W');
+    img.rect(ox + 26, y0 + 3, 1, 22, 'l');                        // fold shading
+    img.rect(ox + 16, y0 + 8, 1, 17, 'l');                        // middle fold
+    // face (left half): glasses, smug mouth, pipe
+    img.line(ox + 6, y0 + 9, ox + 9, y0 + 10, 'K', 1); img.line(ox + 14, y0 + 9, ox + 11, y0 + 10, 'K', 1);
+    img.box(ox + 6, y0 + 11, 4, 4, 'A'); img.box(ox + 11, y0 + 11, 4, 4, 'A');
+    img.rect(ox + 10, y0 + 12, 1, 1, 'K');
+    img.px(ox + 7, y0 + 12, 'K'); img.px(ox + 12, y0 + 12, 'K');
+    img.rect(ox + 8, y0 + 18, 5, 1, 'K'); img.px(ox + 13, y0 + 17, 'K');
+    img.rect(ox + 3, y0 + 18, 5, 1, 'x'); img.rect(ox + 2, y0 + 16, 2, 3, 'x');   // pipe
+    if (f === 4) for (const [x, y] of [[1, 12], [2, 10], [0, 9]]) img.px(ox + x, y0 + y, 'L');
+    else img.px(ox + 2, y0 + 14, 'L');
+    // text columns
+    for (let y = 9; y < 24; y += 2) img.rect(ox + 18, y0 + y, 7, 1, 'm');
+    img.rect(ox + 6, y0 + 22, 9, 1, 'm');
+    const legs = legsets[f % 4];
+    for (const [lx, lift] of legs) {
+      img.rect(ox + lx, y0 + 26, 2, 29 - y0 - 26 - lift + 1, 'K');
+      img.rect(ox + lx - 3, 30 - lift, 5, 2, 'K');
+    }
+  }
+  img.save('sprites/opiniestuk.png');
+}
+
+// FACTCHECKER (24x24): a newspaper with a big magnifying glass.
+// 0-3 walk (glass held up front = blocking), 4 checking (glass to its eye: vulnerable).
+function makeFactchecker() {
+  const img = new Img(24 * 5, 24);
+  const legsets = [[[9, 0], [14, 0]], [[8, 1], [15, 0]], [[9, 0], [14, 0]], [[10, 0], [13, 1]]];
+  for (let f = 0; f < 5; f++) {
+    const ox = f * 24, y0 = f % 2 ? 1 : 0;
+    img.box(ox + 6, y0 + 2, 13, 15, 'W');
+    img.rect(ox + 7, y0 + 3, 11, 2, 'O');                         // green masthead: CHECK
+    img.rect(ox + 8, y0 + 3, 1, 1, 'W'); img.rect(ox + 11, y0 + 3, 3, 1, 'W');
+    img.rect(ox + 17, y0 + 3, 1, 13, 'l');
+    for (let y = 11; y < 16; y += 2) img.rect(ox + 13, y0 + y, 3, 1, 'm');
+    if (f < 4) {
+      paperFace(img, ox + 7, y0 + 5, { brows: 'angry', mouth: 'smug' });
+      // magnifying glass held out in front (to the left)
+      img.line(ox + 7, y0 + 13, ox + 4, y0 + 11, 'K', 2);
+      img.disc(ox + 3, y0 + 7, 4, 'K');
+      img.disc(ox + 3, y0 + 7, 3, 'A');
+      img.px(ox + 2, y0 + 5, 'W'); img.px(ox + 1, y0 + 6, 'W');
+    } else {
+      // checking: glass to the eye, one huge eye, "hmm" mouth
+      paperFace(img, ox + 7, y0 + 5, { brows: 'none', mouth: 'smug' });
+      img.disc(ox + 9, y0 + 9, 4, 'K');
+      img.disc(ox + 9, y0 + 9, 3, 'A');
+      img.rect(ox + 8, y0 + 8, 3, 3, 'K'); img.px(ox + 8, y0 + 8, 'W');
+      img.line(ox + 6, y0 + 12, ox + 3, y0 + 15, 'K', 2);
+    }
+    paperLegs(img, ox, y0 + 17, legsets[f % 4]);
+  }
+  img.save('sprites/factchecker.png');
+}
+
+// SCOOTMOBIEL (40x24, faces right): red mobility scooter with a basket and a
+// little orange flag. Drawn in front of the player, so it hides the legs.
+function makeScootmobiel() {
+  const img = new Img(40 * 2, 24);
+  for (let f = 0; f < 2; f++) {
+    const ox = f * 40;
+    img.line(ox + 6, 0, ox + 6, 12, 'K', 1);                       // flag pole
+    img.rect(ox + 7, 0 + f, 5, 3, 'K'); img.rect(ox + 7, 1 + f, 4, 1, 'F');
+    img.box(ox + 4, 8, 6, 9, 'D');                                 // seat back
+    img.box(ox + 2, 13, 34, 6, 'r');                               // body
+    img.rect(ox + 3, 14, 32, 1, 'M'); img.rect(ox + 3, 17, 32, 1, 'R');
+    img.line(ox + 31, 13, ox + 33, 3, 'K', 2);                     // steering column
+    img.rect(ox + 30, 2, 7, 2, 'K');                               // handlebar
+    img.box(ox + 33, 6, 6, 6, 'l');                                // basket
+    img.rect(ox + 34, 8, 4, 1, 'm'); img.px(ox + 35, 5, 'Y'); img.px(ox + 36, 4, 'Y');
+    img.px(ox + 37, 15, 'Y');                                      // headlight
+    for (const wx of [8, 30]) {                                    // wheels
+      img.disc(ox + wx, 20, 3, 'K');
+      img.disc(ox + wx, 20, 1, f ? 'l' : 'm');
+    }
+  }
+  img.save('sprites/scootmobiel.png');
+}
+
+function makePowerups() {
+  const img = new Img(96, 16);
+  // 0 banhammer
+  img.line(4, 14, 10, 7, 'K', 4); img.line(4, 14, 10, 7, 'y', 2);
+  img.box(6, 1, 9, 9, 'P');
+  img.rect(7, 2, 7, 1, 'q'); img.rect(7, 8, 7, 1, 'p');
+  img.rect(7, 5, 7, 1, 'W');
+  // 1 aluhoedje (tin-foil hat)
+  const ox = 16;
+  for (let k = 0; k < 10; k++) img.rect(ox + 8 - Math.floor(k * 0.7) - 1, 2 + k, Math.floor(k * 1.4) + 2, 1, 'K');
+  for (let k = 1; k < 9; k++) img.rect(ox + 8 - Math.floor(k * 0.7), 2 + k, Math.floor(k * 1.4), 1, k % 3 === 0 ? 'l' : 'L');
+  img.rect(ox + 1, 12, 14, 2, 'K'); img.rect(ox + 2, 12, 12, 1, 'l');
+  img.px(ox + 7, 5, 'W'); img.px(ox + 6, 8, 'W'); img.px(ox + 9, 7, 'm'); img.px(ox + 5, 10, 'm');
+  // 2 bakkie leut: white mug with a pink stripe, steam
+  const cx = 32;
+  img.box(cx + 3, 6, 9, 9, 'W');
+  img.rect(cx + 4, 7, 7, 1, 'c');
+  img.rect(cx + 4, 10, 7, 2, 'P');
+  img.rect(cx + 12, 8, 2, 1, 'K'); img.rect(cx + 13, 9, 1, 3, 'K'); img.rect(cx + 12, 12, 2, 1, 'K');
+  for (const [x, y] of [[5, 4], [6, 3], [5, 2], [9, 4], [10, 3], [9, 1]]) img.px(cx + x, y, 'L');
+  // 3 oma's gehaktballetje: a meatball on a little plate, with gravy shine and parsley
+  const px0 = 48;
+  img.rect(px0 + 1, 12, 14, 3, 'K');                 // plate
+  img.rect(px0 + 2, 12, 12, 2, 'W'); img.rect(px0 + 3, 14, 10, 1, 'l');
+  img.disc(px0 + 8, 8, 5, 'K');                      // meatball
+  img.disc(px0 + 8, 8, 4, 'c');
+  img.rect(px0 + 5, 9, 7, 3, 'x');                   // darker underside
+  img.rect(px0 + 6, 5, 3, 2, 'C'); img.px(px0 + 6, 5, 'y'); img.px(px0 + 7, 4, 'W');   // gravy shine
+  img.px(px0 + 10, 7, 'x'); img.px(px0 + 5, 7, 'x'); img.px(px0 + 9, 10, 'C');        // texture
+  img.px(px0 + 11, 4, 'j'); img.px(px0 + 12, 3, 'O'); img.px(px0 + 12, 4, 'j');       // parsley
+  // 4 EERSTE!: a pink comment badge with a big white 1
+  const ex = 64;
+  img.box(ex + 1, 1, 14, 11, 'P');
+  img.rect(ex + 2, 2, 12, 1, 'q');
+  img.rect(ex + 3, 12, 3, 2, 'P'); img.px(ex + 3, 14, 'P'); img.rect(ex + 2, 12, 1, 3, 'K'); img.px(ex + 6, 12, 'K');
+  img.rect(ex + 7, 3, 2, 7, 'W'); img.px(ex + 6, 4, 'W'); img.rect(ex + 6, 9, 4, 1, 'W');
+  img.rect(ex + 11, 3, 1, 5, 'Y'); img.px(ex + 11, 9, 'Y');
+  // 5 scootmobiel: tiny red scooter
+  const sx = 80;
+  img.box(sx + 1, 8, 14, 4, 'r');
+  img.rect(sx + 2, 9, 12, 1, 'M');
+  img.box(sx + 2, 4, 3, 5, 'D');
+  img.line(sx + 12, 8, sx + 13, 2, 'K', 1); img.rect(sx + 11, 2, 4, 1, 'K');
+  img.disc(sx + 4, 13, 2, 'K'); img.disc(sx + 12, 13, 2, 'K');
+  img.px(sx + 4, 13, 'm'); img.px(sx + 12, 13, 'm');
+  img.line(sx + 3, 0, sx + 3, 4, 'K', 1); img.rect(sx + 4, 0, 2, 2, 'F');
+  img.save('sprites/powerups.png');
+
+  // The hat as worn on Opa's head (16x10), facing right
+  const hat = new Img(16, 10);
+  for (let k = 0; k < 8; k++) hat.rect(8 - Math.floor(k * 0.8) - 1, k, Math.floor(k * 1.6) + 2, 1, 'K');
+  for (let k = 1; k < 7; k++) hat.rect(8 - Math.floor(k * 0.8), k, Math.floor(k * 1.6), 1, k % 3 === 0 ? 'l' : 'L');
+  hat.rect(0, 7, 16, 3, 'K'); hat.rect(1, 8, 14, 1, 'l');
+  hat.px(7, 3, 'W'); hat.px(5, 5, 'W'); hat.px(10, 4, 'm');
+  hat.save('sprites/aluhoed.png');
+}
+
+function makeParticles() {
+  const p = new Img(24, 6);
+  p.box(0, 1, 6, 5, 'W'); p.rect(1, 3, 3, 1, 'm');
+  p.box(6, 1, 5, 5, 'E'); p.rect(7, 2, 3, 2, 'L'); p.rect(7, 4, 3, 1, 'e');
+  p.rect(14, 0, 2, 6, 'P'); p.rect(12, 2, 6, 2, 'P'); p.rect(14, 2, 2, 2, 'W');
+  p.disc(21, 3, 2, 'L'); p.px(20, 2, 'W');
+  p.save('sprites/particles.png');
+}
+
+// ---------------------------------------------------------------------------
+// BACKGROUNDS (480x270)
+// ---------------------------------------------------------------------------
+function makeAtticFar() {
+  const b = new Img(480, 270);
+  // plank wall
+  b.rect(0, 0, 480, 270, 'x');
+  for (let x = 0; x < 480; x += 20) {
+    b.rect(x, 0, 1, 270, 'K');
+    b.rect(x + 1, 0, 1, 270, 'w');
+    for (let k = 0; k < 2; k++) {
+      const ky = Math.floor(rnd() * 220) + 20, kx = x + 6 + Math.floor(rnd() * 8);
+      b.disc(kx, ky, 1, 'c');
+    }
+  }
+  // roof underside above the slanted line, symmetric so the layer tiles
+  const roofY = (x) => Math.round(160 - 185 * (1 - Math.abs(x - 240) / 240));
+  for (let x = 0; x < 480; x++) {
+    const ry = roofY(x);
+    for (let y = 0; y < ry; y++) b.px(x, y, (y + Math.round(Math.abs(x - 240) * 0.77)) % 14 === 0 ? 'D' : 'k');
+  }
+  // rafters along the roof line
+  for (let x = 0; x < 480; x++) {
+    const ry = roofY(x);
+    b.rect(x, ry - 3, 1, 7, 'w');
+    b.px(x, ry - 3, 'y');
+    b.px(x, ry + 3, 'K');
+  }
+  // round window with the night sky and a crescent moon
+  const cx = 240, cy = 92;
+  b.disc(cx, cy, 27, 'K');
+  b.disc(cx, cy, 25, 'w');
+  b.disc(cx, cy, 22, 'K');
+  b.disc(cx, cy, 21, 'N');
+  for (let y = -21; y <= 21; y++)
+    for (let x = -21; x <= 21; x++)
+      if (x * x + y * y < 400 && y > 6 && (x + y) % 3 === 0) b.px(cx + x, cy + y, 'n');
+  b.disc(cx + 9, cy - 8, 7, 'Y');
+  b.disc(cx + 12, cy - 11, 6, 'N');
+  for (const [x, y] of [[-12, -10], [-6, -15], [-15, 2], [4, 5], [14, 8], [-4, -4]]) b.px(cx + x, cy + y, 'W');
+  b.rect(cx - 1, cy - 22, 3, 44, 'w');
+  b.rect(cx - 22, cy - 1, 44, 3, 'w');
+  b.save('backgrounds/zolder_ver.png');
+}
+
+// ---------------------------------------------------------------------------
+// THEME 2: HET DORPSPLEIN (village square)
+// ---------------------------------------------------------------------------
+function makeDorpTiles() {
+  const t = new Img(80, 16);
+  // 0 cobblestones with a kerb on top
+  t.rect(0, 0, 16, 16, 'Z');
+  t.rect(0, 0, 16, 2, 'l'); t.rect(0, 2, 16, 1, 'm');
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 3; i++) {
+    const x = (i * 6 + (row % 2) * 3) % 16, y = 4 + row * 4;
+    t.rect(x, y, 5, 3, 'U'); t.px(x, y, 'L');
+  }
+  // 1 sand underneath
+  t.rect(16, 0, 16, 16, 'B');
+  for (const [x, y] of [[3, 3], [10, 6], [6, 11], [13, 13], [1, 9]]) t.px(16 + x, y, 'C');
+  // 2 vegetable crate from the market
+  t.box(32, 0, 16, 16, 'y');
+  t.rect(33, 5, 14, 1, 'w'); t.rect(33, 10, 14, 1, 'w');
+  t.rect(34, 1, 4, 3, 'F'); t.rect(39, 1, 3, 3, 'j'); t.rect(43, 1, 3, 3, 'F'); t.px(35, 1, 'q');
+  t.rect(32 + 7, 12, 2, 3, 'x');
+  // 3 brick flower planter
+  t.box(48, 4, 16, 12, 'Q');
+  t.rect(49, 8, 14, 1, 'u'); t.rect(49, 12, 14, 1, 'u'); t.rect(55, 5, 1, 3, 'u'); t.rect(52, 9, 1, 3, 'u'); t.rect(59, 9, 1, 3, 'u');
+  t.rect(49, 2, 14, 2, 'O');
+  for (const [x, c] of [[50, 'P'], [53, 'Y'], [57, 'P'], [60, 'W']]) { t.rect(x, 0, 2, 2, c); }
+  // 4 market stall awning (one-way platform): pink and white stripes
+  for (let x = 0; x < 16; x++) t.rect(64 + x, 0, 1, 4, Math.floor(x / 4) % 2 ? 'W' : 'P');
+  t.rect(64, 4, 16, 1, 'K');
+  for (let x = 0; x < 16; x += 4) { t.px(64 + x + 1, 5, Math.floor(x / 4) % 2 ? 'W' : 'P'); t.px(64 + x + 2, 5, Math.floor(x / 4) % 2 ? 'W' : 'P'); }
+  t.save('tiles/dorp.png');
+}
+
+function makeDorpFar() {
+  const b = new Img(480, 270);
+  // sky with soft bands and clouds
+  for (let y = 0; y < 270; y++) b.rect(0, y, 480, 1, y < 120 ? 'a' : 'A');
+  for (let y = 100; y < 140; y += 2) b.rect(0, y, 480, 1, 'A');
+  for (const [cx, cy, w] of [[60, 40, 50], [250, 25, 70], [400, 55, 45]]) {
+    b.rect(cx - w / 2, cy, w, 8, 'W'); b.rect(cx - w / 3, cy - 5, w / 1.6, 6, 'W'); b.rect(cx - w / 2 + 4, cy + 7, w - 8, 2, 'L');
+  }
+  // church tower far away
+  b.rect(330, 70, 22, 150, 'm'); b.rect(326, 66, 30, 6, 'g');
+  for (let k = 0; k < 30; k++) b.rect(341 - Math.floor(k / 2.5), 36 + k, Math.floor(k / 1.25) + 1, 1, 'g');
+  b.disc(341, 95, 6, 'L'); b.px(341, 92, 'K'); b.rect(341, 93, 1, 3, 'K'); b.rect(342, 95, 3, 1, 'K');
+  b.rect(340, 26, 2, 10, 'K'); b.rect(337, 29, 8, 2, 'K');
+  // row of Dutch gabled houses
+  let x = 0;
+  const colors = [['Q', 'u'], ['g', 'G'], ['y', 'w'], ['Q', 'u'], ['m', 'g'], ['c', 'x']];
+  let i = 0;
+  while (x < 480) {
+    const w = 52 + ((i * 17) % 20), h = 80 + ((i * 29) % 40), [c1, c2] = colors[i % colors.length];
+    const top = 230 - h;
+    b.rect(x, top, w, h, c1);
+    // stepped gable
+    for (let s2 = 0; s2 < 4; s2++) b.rect(x + 4 + s2 * 5, top - 6 - s2 * 6, w - 8 - s2 * 10, 6 + s2 * 6, c1);
+    b.rect(x + w / 2 - 3, top - 30, 6, 6, 'W'); b.rect(x + w / 2 - 2, top - 29, 4, 4, 'n');
+    // windows
+    for (let wy = top + 10; wy < 210; wy += 26) for (let wx = x + 8; wx < x + w - 14; wx += 16) {
+      b.box(wx, wy, 10, 14, 'A', 'W'); b.rect(wx + 4, wy + 1, 1, 12, 'W'); b.rect(wx + 1, wy + 6, 8, 1, 'W');
+    }
+    b.box(x + w / 2 - 6, 206, 12, 24, c2, 'K'); b.px(x + w / 2 + 3, 218, 'Y');
+    b.rect(x, top, 1, h, c2); b.rect(x + w - 1, top, 1, h, c2);
+    x += w; i++;
+  }
+  b.rect(0, 230, 480, 40, 'Z');
+  b.save('backgrounds/dorp_ver.png');
+}
+
+function makeDorpMid() {
+  const b = new Img(480, 270);
+  // street lamps with pink-and-white bunting between them
+  for (const lx of [40, 280]) {
+    b.rect(lx, 120, 4, 120, 'K'); b.rect(lx + 1, 120, 1, 120, 'g');
+    b.box(lx - 4, 110, 12, 12, 'Y'); b.rect(lx - 5, 108, 14, 3, 'K');
+  }
+  for (let k = 0; k <= 240; k += 2) {
+    const yy = 124 + Math.round(18 * Math.sin((k / 240) * Math.PI));
+    b.px(44 + k, yy, 'K');
+    if (k % 16 === 0 && k > 0 && k < 240) for (let f = 0; f < 6; f++) b.rect(44 + k - 3 + f / 2, yy + 1 + f, 6 - f, 1, (k / 16) % 2 ? 'P' : 'W');
+  }
+  // snack bar kiosk with a pink sign
+  b.box(360, 150, 100, 90, 'L');
+  b.box(356, 138, 108, 16, 'P');
+  b.textCentered('SNACKBAR', 410, 143, 'W');
+  b.box(372, 168, 68, 30, 'n', 'K');
+  b.rect(373, 169, 66, 4, 'A');
+  b.rect(360, 198, 100, 3, 'g');
+  b.textCentered('FRIKANDEL', 406, 210, 'Q');
+  b.save('backgrounds/dorp_midden.png');
+}
+
+// BOSS 2: Frans de Klimaatpaus (64x64, faces LEFT). Grey beard, glasses, green
+// papal robes, a tall mitre with a leaf, and a wind turbine on his staff.
+// Frames: 0-1 idle, 2-3 walking (preaching), 4 staff raised, 5 throwing, 6 hurt.
+function drawKlimaatpaus(img, ox, { bob = 0, step = 0, staff = 'rest', hurt = false }) {
+  const y0 = bob;
+  // robe
+  for (let k = 0; k < 30; k++) img.rect(ox + 22 - Math.floor(k / 3), y0 + 28 + k, 20 + Math.floor(k / 1.5), 1, k % 7 === 0 ? 'o' : 'O');
+  img.rect(ox + 30, y0 + 28, 4, 30, 'Y');                       // golden stripe
+  img.rect(ox + 18 + step, 59, 8, 3, 'K'); img.rect(ox + 34 - step, 59, 8, 3, 'K');
+  // shoulders + collar
+  img.box(ox + 20, y0 + 24, 24, 8, 'O'); img.rect(ox + 24, y0 + 24, 16, 2, 'W');
+  // head: bald-ish with grey beard and glasses, facing left
+  const hx = ox + 22, hy = y0 + 6;
+  img.box(hx, hy + 4, 18, 16, hurt ? 'W' : 'S');
+  img.rect(hx + 13, hy + 6, 4, 12, hurt ? 'L' : 's');
+  img.rect(hx + 1, hy + 12, 16, 9, 'l'); img.rect(hx + 2, hy + 19, 12, 4, 'l'); img.rect(hx + 4, hy + 22, 7, 2, 'm'); // beard
+  img.rect(hx + 3, hy + 15, 6, 1, 'K');                         // mouth in the beard
+  img.box(hx, hy + 7, 6, 5, 'K'); img.box(hx + 6, hy + 7, 6, 5, 'K');
+  img.rect(hx + 1, hy + 8, 4, 3, hurt ? 'W' : 'A'); img.rect(hx + 7, hy + 8, 4, 3, hurt ? 'W' : 'A');
+  img.px(hx - 1, hy + 11, 's');
+  // mitre with a green leaf
+  for (let k = 0; k < 12; k++) img.rect(hx + 3 + Math.floor(k / 3), hy + 4 - k, 12 - Math.floor(k / 1.5), 1, 'W');
+  img.rect(hx + 2, hy + 2, 15, 3, 'Y');
+  img.rect(hx + 8, hy - 5, 3, 5, 'j'); img.px(hx + 9, hy - 6, 'O'); img.rect(hx + 9, hy - 3, 1, 4, 'O');
+  // staff with a little wind turbine on top
+  const top = staff === 'up' ? [ox + 8, y0 + 0] : staff === 'throw' ? [ox + 2, y0 + 20] : [ox + 12, y0 + 6];
+  const hand = staff === 'up' ? [ox + 14, y0 + 20] : staff === 'throw' ? [ox + 10, y0 + 30] : [ox + 16, y0 + 34];
+  img.line(top[0], top[1] + 8, ox + 14, 60, 'K', 3); img.line(top[0], top[1] + 8, ox + 14, 60, 'l', 1);
+  img.disc(top[0], top[1] + 8, 2, 'W');
+  const r = 7, ang = step * 0.6 + (staff === 'up' ? 0.3 : 0);
+  for (let bl = 0; bl < 3; bl++) {
+    const a = ang + (bl * 2 * Math.PI) / 3;
+    img.line(top[0], top[1] + 8, top[0] + Math.cos(a) * r, top[1] + 8 + Math.sin(a) * r, 'W', 1);
+  }
+  img.line(ox + 26, y0 + 30, hand[0], hand[1], 'O', 4);
+  img.rect(hand[0] - 2, hand[1] - 2, 5, 5, 'K'); img.rect(hand[0] - 1, hand[1] - 1, 3, 3, 'S');
+}
+
+function makeKlimaatpaus() {
+  const frames = [
+    { bob: 0 }, { bob: 1, step: 1 },
+    { step: 2 }, { step: 0, bob: 1 },
+    { staff: 'up' }, { staff: 'throw' },
+    { hurt: true, staff: 'up' },
+  ];
+  const img = new Img(64 * frames.length, 64);
+  frames.forEach((f, i) => drawKlimaatpaus(img, i * 64, f));
+  img.save('sprites/klimaatpaus.png');
+
+  // wind turbine he plants (32x56, 3 frames of spinning blades), blowing LEFT
+  const w = new Img(96, 56);
+  for (let f = 0; f < 3; f++) {
+    const ox = f * 32, cx = ox + 16, cy = 14;
+    w.rect(cx - 1, cy, 3, 42, 'K'); w.rect(cx, cy, 1, 42, 'W');
+    w.rect(cx - 3, 52, 7, 4, 'K'); w.rect(cx - 2, 53, 5, 2, 'l');
+    for (let bl = 0; bl < 3; bl++) {
+      const a = f * 0.7 + (bl * 2 * Math.PI) / 3;
+      w.line(cx, cy, cx + Math.cos(a) * 13, cy + Math.sin(a) * 13, 'K', 3);
+      w.line(cx, cy, cx + Math.cos(a) * 12, cy + Math.sin(a) * 12, 'W', 1);
+    }
+    w.disc(cx, cy, 2, 'l');
+    // wind lines
+    for (const [y, l] of [[10 + f, 4], [18 - f, 3]]) w.rect(ox + 1 + f, y, l, 1, 'L');
+  }
+  w.save('sprites/windmolen.png');
+
+  // rolled-up climate agreement he throws (14x8)
+  const s2 = new Img(14, 8);
+  s2.box(0, 1, 14, 6, 'L');
+  s2.rect(1, 2, 12, 1, 'W');
+  s2.rect(6, 1, 2, 6, 'j');
+  s2.save('sprites/akkoord.png');
+}
+
+// ---------------------------------------------------------------------------
+// THEME 3: HET WEILAND (the meadow) - classic windmills, tulip fields, cows
+// ---------------------------------------------------------------------------
+function makeWeilandTiles() {
+  const t = new Img(80, 16);
+  // 0 grass on top of soil
+  t.rect(0, 0, 16, 16, 'c');
+  t.rect(0, 0, 16, 5, 'V'); t.rect(0, 0, 16, 1, 'J');
+  for (const x of [1, 4, 7, 10, 13]) { t.px(x, 5, 'V'); t.px(x + 1, 6, 'I'); }
+  for (const [x, y] of [[3, 10], [11, 9], [7, 13], [14, 14]]) t.px(x, y, 'x');
+  // 1 soil
+  t.rect(16, 0, 16, 16, 'c');
+  for (const [x, y] of [[2, 3], [9, 5], [5, 11], [13, 12], [11, 1]]) t.px(16 + x, y, 'x');
+  t.px(16 + 7, 8, 'y');
+  // 2 hay bale
+  t.box(32, 1, 16, 15, 'Y');
+  for (let y = 3; y < 15; y += 3) t.rect(33, y, 14, 1, 'B');
+  t.rect(36, 1, 1, 15, 'C'); t.rect(43, 1, 1, 15, 'C');
+  t.px(34, 2, 'W'); t.px(40, 6, 'W');
+  // 3 milk churns
+  for (const ox of [49, 57]) {
+    t.box(ox, 3, 7, 13, 'l');
+    t.rect(ox + 1, 4, 5, 1, 'W'); t.rect(ox + 1, 9, 5, 1, 'm');
+    t.box(ox + 2, 0, 3, 4, 'm');
+  }
+  // 4 fence plank (one-way platform)
+  t.box(64, 0, 16, 5, 'y');
+  t.rect(65, 1, 14, 1, 'B');
+  t.rect(66, 5, 3, 11, 'w'); t.rect(66, 5, 1, 11, 'x');
+  t.rect(75, 5, 3, 11, 'w'); t.rect(75, 5, 1, 11, 'x');
+  t.save('tiles/weiland.png');
+}
+
+// A classic Dutch windmill: tapered thatched body, white window, cap, lattice sails.
+function drawMolen(b, cx, base, h, angle) {
+  const top = base - h;
+  for (let y = top; y < base; y++) {
+    const k = (y - top) / h;
+    const half = Math.round(7 + k * 9);
+    b.rect(cx - half, y, half * 2, 1, (y % 4 === 0) ? 'g' : 'G');
+  }
+  b.rect(cx - 17, base - Math.round(h * 0.35), 34, 3, 'w');          // gallery (stelling)
+  b.rect(cx - 3, base - 12, 6, 12, 'x');                              // door
+  b.rect(cx - 2, top + 14, 4, 5, 'W'); b.rect(cx - 1, top + 15, 2, 3, 'n');
+  b.rect(cx - 9, top - 6, 18, 7, 'w'); b.rect(cx - 7, top - 9, 14, 3, 'w'); b.rect(cx - 8, top - 6, 16, 1, 'y'); // cap
+  const hx = cx + 1, hy = top - 2;
+  for (let i = 0; i < 4; i++) {
+    const a = angle + (i * Math.PI) / 2;
+    const ex = hx + Math.cos(a) * 34, ey = hy + Math.sin(a) * 34;
+    b.line(hx, hy, ex, ey, 'x', 2);
+    // lattice sail along one side of the arm
+    const px = -Math.sin(a), py = Math.cos(a);
+    for (let k = 8; k <= 34; k += 3) {
+      const sx = hx + Math.cos(a) * k, sy = hy + Math.sin(a) * k;
+      b.line(sx, sy, sx + px * 7, sy + py * 7, 'L', 1);
+    }
+    b.line(hx + Math.cos(a) * 8 + px * 7, hy + Math.sin(a) * 8 + py * 7, ex + px * 7, ey + py * 7, 'W', 1);
+  }
+  b.disc(hx, hy, 2, 'K');
+}
+
+function makeWeilandFar() {
+  const b = new Img(480, 270);
+  for (let y = 0; y < 270; y++) b.rect(0, y, 480, 1, y < 100 ? 'a' : 'A');
+  for (const [cx, cy, w] of [[90, 35, 60], [300, 50, 50], [430, 22, 40]]) {
+    b.rect(cx - w / 2, cy, w, 8, 'W'); b.rect(cx - w / 3, cy - 5, w / 1.6, 6, 'W');
+  }
+  // far meadow and a long dike line
+  b.rect(0, 160, 480, 110, 'V');
+  b.rect(0, 156, 480, 4, 'J');
+  // classic windmills on the horizon
+  drawMolen(b, 70, 162, 62, 0.35);
+  drawMolen(b, 205, 160, 48, 1.1);
+  drawMolen(b, 395, 163, 70, 0.75);
+  // red barn with a white trim
+  b.rect(280, 128, 60, 34, 'Q'); b.rect(280, 128, 60, 1, 'u');
+  for (let k = 0; k < 18; k++) b.rect(280 + k * 1.7, 128 - k, 60 - k * 3.4, 1, 'u');
+  b.box(302, 140, 16, 22, 'W'); b.rect(303, 141, 14, 20, 'u'); b.line(303, 141, 316, 160, 'W', 1); b.line(316, 141, 303, 160, 'W', 1);
+  // tulip fields: coloured stripes that narrow towards the horizon
+  const colors = ['M', 'P', 'Y', 'M', 'q', 'Y', 'P'];
+  for (let row = 0; row < 7; row++) {
+    const y = 176 + row * 8, hgt = 3 + Math.floor(row / 2);
+    b.rect(0, y, 480, hgt, colors[row]);
+    b.rect(0, y + hgt, 480, 2, row % 2 ? 'I' : 'V');
+    for (let x = (row * 7) % 6; x < 480; x += 6) b.px(x, y - 1, colors[row]);
+  }
+  // grazing cows
+  for (const [cx, cy] of [[150, 168], [180, 170], [445, 167]]) {
+    b.rect(cx, cy, 12, 6, 'W'); b.rect(cx + 3, cy + 1, 4, 3, 'K'); b.rect(cx + 9, cy, 2, 2, 'K');
+    b.rect(cx - 3, cy + 1, 4, 4, 'W'); b.px(cx - 3, cy + 4, 'q');
+    for (const lx of [cx + 1, cx + 3, cx + 8, cx + 10]) b.rect(lx, cy + 6, 1, 3, 'K');
+  }
+  b.save('backgrounds/weiland_ver.png');
+}
+
+function makeWeilandMid() {
+  const b = new Img(480, 270);
+  // tulips up close along the bottom
+  const cols = ['M', 'P', 'Y', 'W', 'q'];
+  for (let x = 4; x < 480; x += 9) {
+    const c = cols[(x * 7) % cols.length];
+    const y = 214 + ((x * 13) % 9);
+    b.rect(x + 1, y + 4, 1, 240 - y, 'I');
+    b.px(x, y + 9, 'V'); b.px(x + 2, y + 11, 'V');
+    b.rect(x, y, 3, 4, c); b.px(x, y - 1, c); b.px(x + 2, y - 1, c);
+  }
+  // wooden fence with barbed wire
+  for (let x = 20; x < 480; x += 60) { b.rect(x, 186, 4, 54, 'w'); b.rect(x, 186, 1, 54, 'y'); }
+  for (const y of [196, 212]) for (let x = 0; x < 480; x++) if ((x + y) % 7) b.px(x, y + Math.round(Math.sin(x / 9)), 'g');
+  // a big friendly cow
+  const cx = 330, cy = 176;
+  b.box(cx, cy, 34, 20, 'W');
+  b.rect(cx + 6, cy + 3, 10, 8, 'K'); b.rect(cx + 22, cy + 10, 8, 7, 'K');
+  b.box(cx - 12, cy + 2, 14, 13, 'W'); b.rect(cx - 12, cy + 10, 14, 5, 'q'); b.px(cx - 9, cy + 12, 'K'); b.px(cx - 4, cy + 12, 'K');
+  b.px(cx - 8, cy + 5, 'K'); b.rect(cx - 13, cy, 3, 3, 'l'); b.rect(cx, cy, 3, 3, 'l');
+  for (const lx of [cx + 3, cx + 9, cx + 24, cx + 30]) b.rect(lx, cy + 20, 3, 14, 'W');
+  b.rect(cx + 33, cy + 4, 2, 12, 'K');
+  b.box(cx + 12, cy + 19, 8, 4, 'q');
+  b.save('backgrounds/weiland_midden.png');
+}
+
+// BOSS 3: Stikstof-Stientje (64x64, faces LEFT). A parody of nitrogen policy:
+// civil servant with a blonde bob, glasses, green blazer, clipboard and a beeping
+// nitrogen meter. Frames: 0-1 idle, 2-3 walking, 4 measuring, 5 throwing, 6 hurt.
+function drawStientje(img, ox, { bob = 0, step = 0, arm = 'rest', hurt = false }) {
+  const y0 = bob;
+  // legs + shoes
+  img.rect(ox + 26 - step, y0 + 44, 4, 14, 'S'); img.rect(ox + 34 + step, y0 + 44, 4, 14, 'S');
+  img.rect(ox + 24 - step, 58, 7, 4, 'K'); img.rect(ox + 33 + step, 58, 7, 4, 'K');
+  // skirt + blazer
+  img.box(ox + 23, y0 + 38, 18, 9, 'G');
+  img.box(ox + 21, y0 + 20, 22, 20, 'O');
+  img.rect(ox + 29, y0 + 21, 6, 12, 'W'); img.rect(ox + 31, y0 + 22, 2, 10, 'L');
+  img.rect(ox + 22, y0 + 21, 2, 18, 'o');
+  img.rect(ox + 37, y0 + 26, 4, 3, 'P');                         // name badge
+  // head with a blonde bob and glasses, facing left
+  const hx = ox + 23, hy = y0 + 3;
+  img.box(hx, hy, 18, 18, 'Y');                                   // hair
+  img.rect(hx + 1, hy + 1, 16, 2, 'W');
+  img.box(hx - 1, hy + 5, 13, 13, hurt ? 'W' : 'S');              // face
+  img.rect(hx + 10, hy + 5, 6, 14, 'Y'); img.rect(hx + 12, hy + 18, 6, 3, 'B');
+  img.box(hx, hy + 8, 5, 4, 'K'); img.box(hx + 5, hy + 8, 5, 4, 'K');
+  img.rect(hx + 1, hy + 9, 3, 2, hurt ? 'W' : 'A'); img.rect(hx + 6, hy + 9, 3, 2, hurt ? 'W' : 'A');
+  img.px(hx - 2, hy + 12, 's');
+  if (hurt) img.rect(hx + 2, hy + 14, 4, 3, 'K'); else { img.rect(hx + 2, hy + 15, 5, 1, 'F'); }
+  // arm with clipboard or nitrogen meter
+  if (arm === 'measure') {
+    img.line(ox + 26, y0 + 24, ox + 12, y0 + 14, 'O', 4);
+    img.box(ox + 4, y0 + 6, 9, 14, 'g'); img.rect(ox + 5, y0 + 8, 7, 4, 'n'); img.rect(ox + 6, y0 + 9, 4, 1, 'J');
+    img.rect(ox + 7, y0 + 1, 1, 5, 'K'); img.disc(ox + 7, y0 + 1, 1, 'M');
+    img.textCentered('N', ox + 9, y0 + 12, 'W');
+  } else if (arm === 'throw') {
+    img.line(ox + 26, y0 + 24, ox + 10, y0 + 28, 'O', 4);
+    img.box(ox + 2, y0 + 22, 10, 13, 'W'); img.rect(ox + 4, y0 + 25, 6, 1, 'm'); img.rect(ox + 4, y0 + 28, 5, 3, 'M');
+  } else {
+    img.line(ox + 26, y0 + 24, ox + 16, y0 + 34, 'O', 4);
+    img.box(ox + 10, y0 + 26, 11, 15, 'y'); img.box(ox + 11, y0 + 28, 9, 12, 'W');
+    img.rect(ox + 13, y0 + 25, 5, 3, 'l');
+    for (const yy of [31, 34, 37]) img.rect(ox + 12, y0 + yy, 7, 1, 'm');
+  }
+  if (arm === 'rest') img.rect(ox + 14, y0 + 30, 3, 3, hurt ? 'W' : 'S');
+}
+
+function makeStientje() {
+  const frames = [
+    { bob: 0 }, { bob: 1 },
+    { step: 2 }, { step: -2, bob: 1 },
+    { arm: 'measure' }, { arm: 'throw' },
+    { hurt: true, arm: 'measure' },
+  ];
+  const img = new Img(64 * frames.length, 64);
+  frames.forEach((f, i) => drawStientje(img, i * 64, f));
+  img.save('sprites/stientje.png');
+
+  // red nitrogen zone on the ground (48x10): 0 warning outline, 1 active
+  const z = new Img(96, 10);
+  for (let x = 0; x < 48; x += 4) { z.rect(x, 0, 2, 1, 'M'); z.rect(x + 2, 9, 2, 1, 'M'); }
+  z.rect(0, 0, 1, 10, 'M'); z.rect(47, 0, 1, 10, 'M');
+  z.box(48, 0, 48, 10, 'M', 'u');
+  for (let x = 50; x < 94; x += 6) z.line(x, 8, x + 4, 1, 'F', 1);
+  z.text('N', 48 + 21, 2, 'W');
+  z.save('sprites/stikstofzone.png');
+
+  // "VERGUNNING GEWEIGERD" form she throws (12x14)
+  const f = new Img(12, 14);
+  f.box(0, 0, 12, 14, 'W');
+  f.rect(2, 2, 8, 1, 'm'); f.rect(2, 4, 6, 1, 'm');
+  f.box(2, 7, 8, 5, 'M'); f.rect(3, 9, 6, 1, 'W');
+  f.save('sprites/formulier.png');
+}
+
+// ---------------------------------------------------------------------------
+// THEME 4: HET BINNENHOF (under renovation, of course)
+// ---------------------------------------------------------------------------
+function makeBinnenhofTiles() {
+  const t = new Img(80, 16);
+  // 0 stone paving
+  t.rect(0, 0, 16, 16, 'l');
+  t.rect(0, 0, 16, 1, 'L'); t.rect(0, 7, 16, 1, 'm'); t.rect(0, 15, 16, 1, 'm');
+  t.rect(7, 1, 1, 6, 'm'); t.rect(3, 8, 1, 7, 'm'); t.rect(12, 8, 1, 7, 'm');
+  t.px(10, 3, 'U'); t.px(6, 11, 'U');
+  // 1 foundation
+  t.rect(16, 0, 16, 16, 'g');
+  t.rect(16, 7, 16, 1, 'G'); t.rect(16 + 9, 0, 1, 7, 'G'); t.rect(16 + 4, 8, 1, 8, 'G');
+  // 2 archive box full of files
+  t.box(32, 1, 16, 15, 'L');
+  t.rect(33, 2, 14, 2, 'l');
+  t.box(36, 6, 8, 5, 'W'); t.rect(37, 8, 6, 1, 'm');
+  t.rect(33, 13, 14, 1, 'l');
+  t.px(45, 2, 'P');
+  // 3 stone pedestal
+  t.box(48, 0, 16, 16, 'U');
+  t.rect(49, 1, 14, 2, 'L'); t.rect(49, 13, 14, 2, 'Z');
+  t.rect(51, 4, 1, 8, 'Z'); t.rect(60, 4, 1, 8, 'Z');
+  // 4 scaffold plank (one-way platform)
+  t.box(64, 0, 16, 5, 'y');
+  t.rect(65, 1, 14, 1, 'B');
+  t.rect(64, 5, 2, 11, 'm'); t.rect(78, 5, 2, 11, 'm');
+  t.line(66, 6, 77, 15, 'm', 1);
+  t.save('tiles/binnenhof.png');
+}
+
+function makeBinnenhofFar() {
+  const b = new Img(480, 270);
+  for (let y = 0; y < 270; y++) b.rect(0, y, 480, 1, y < 90 ? 'a' : 'A');
+  for (const [cx, cy, w] of [[60, 30, 60], [260, 45, 80], [420, 25, 50]]) {
+    b.rect(cx - w / 2, cy, w, 8, 'W'); b.rect(cx - w / 3, cy - 5, w / 1.6, 6, 'L');
+  }
+  // wings of buildings on both sides
+  for (const [x, w] of [[0, 150], [330, 150]]) {
+    b.rect(x, 110, w, 80, 'Q');
+    for (let wx = x + 8; wx < x + w - 10; wx += 18) { b.box(wx, 122, 10, 16, 'A', 'W'); b.box(wx, 150, 10, 16, 'A', 'W'); }
+    b.rect(x, 104, w, 6, 'g');
+  }
+  // the Ridderzaal: gothic front with two round towers and a steep roof
+  const cx = 240;
+  b.rect(cx - 70, 60, 140, 130, 'Q');
+  for (let k = 0; k < 40; k++) b.rect(cx - 70 + k * 1.75, 60 - k, 140 - k * 3.5, 1, 'G');
+  b.disc(cx, 105, 18, 'W'); b.disc(cx, 105, 16, 'n');
+  for (let a = 0; a < 8; a++) b.line(cx, 105, cx + Math.cos(a * 0.785) * 16, 105 + Math.sin(a * 0.785) * 16, 'W', 1);
+  b.box(cx - 14, 150, 28, 40, 'x', 'K');
+  for (const tx of [cx - 78, cx + 62]) {
+    b.rect(tx, 40, 16, 150, 'Q'); b.rect(tx + 2, 40, 2, 150, 'u');
+    for (let k = 0; k < 22; k++) b.rect(tx + Math.floor(k / 2.7), 40 - k, 16 - Math.floor(k / 1.35), 1, 'G');
+    b.rect(tx + 7, 8, 2, 12, 'Y');
+    b.box(tx + 4, 70, 8, 14, 'A', 'W');
+  }
+  // scaffolding over half the building (it's been under renovation for ages)
+  for (let x = cx - 10; x <= cx + 80; x += 15) b.rect(x, 50, 1, 140, 'y');
+  for (let y = 60; y <= 190; y += 16) b.rect(cx - 10, y, 91, 1, 'y');
+  for (let y = 60; y < 180; y += 32) b.line(cx - 10, y, cx + 80, y + 16, 'B', 1);
+  b.rect(cx + 5, 76, 60, 12, 'W'); b.textCentered('RENOVATIE', cx + 35, 79, 'Q');
+  // the Torentje on the right, by the water
+  b.rect(410, 120, 24, 70, 'Q'); b.rect(408, 116, 28, 5, 'g');
+  for (let k = 0; k < 20; k++) b.rect(422 - Math.floor(k / 1.7), 96 + k, Math.floor(k / 0.85) + 1, 1, 'G');
+  b.box(416, 135, 12, 18, 'Y', 'W');
+  // the Hofvijver with a fountain
+  b.rect(0, 190, 480, 50, 'n');
+  for (let y = 192; y < 240; y += 5) for (let x = (y * 3) % 11; x < 480; x += 22) b.rect(x, y, 8, 1, 'a');
+  b.rect(0, 190, 480, 2, 'g');
+  b.rect(118, 178, 2, 14, 'W'); for (const [dx, dy] of [[-3, 176], [3, 176], [-5, 180], [5, 180], [0, 174]]) b.px(119 + dx, dy, 'W');
+  b.rect(0, 238, 480, 32, 'l');
+  b.save('backgrounds/binnenhof_ver.png');
+}
+
+function makeBinnenhofMid() {
+  const b = new Img(480, 270);
+  // construction fence panels
+  for (let x = 0; x < 480; x += 40) {
+    b.rect(x, 190, 2, 50, 'm'); b.rect(x, 190, 40, 2, 'm'); b.rect(x, 238, 40, 1, 'm');
+    for (let gx = x + 4; gx < x + 40; gx += 4) b.rect(gx, 192, 1, 46, 'l');
+    for (let gy = 196; gy < 238; gy += 6) b.rect(x, gy, 40, 1, 'l');
+    b.box(x + 4, 236, 10, 4, 'D');
+  }
+  // the sign
+  b.box(150, 196, 130, 26, 'P');
+  b.textCentered('BINNENHOF GESLOTEN', 215, 201, 'W');
+  b.textCentered('WEGENS RENOVATIE', 215, 211, 'W');
+  // flagpole with the Dutch flag
+  b.rect(380, 120, 2, 120, 'm');
+  b.rect(382, 122, 30, 6, 'M'); b.rect(382, 128, 30, 6, 'W'); b.rect(382, 134, 30, 6, 'n');
+  b.disc(381, 119, 2, 'Y');
+  b.save('backgrounds/binnenhof_midden.png');
+}
+
+// BOSS 4: Rob Jet-Set (64x64, faces LEFT). A parody prime minister: slick hair,
+// slim suit, big smile and a jetpack. Frames: 0-1 idle, 2-3 spinning, 4 throwing,
+// 5 flying (jetpack on), 6 hurt.
+function drawJetset(img, ox, { bob = 0, spin = -1, arm = 'rest', fly = false, hurt = false }) {
+  const y0 = bob + (fly ? -4 : 0);
+  if (spin >= 0) {
+    // spinning top: a blur of suit with speed lines
+    img.disc(ox + 32, y0 + 34, 16, 'N');
+    img.disc(ox + 32, y0 + 34, 12, 'n');
+    img.rect(ox + 30, y0 + 22, 4, 26, spin ? 'W' : 'O');
+    img.disc(ox + 32, y0 + 14, 8, 'S'); img.rect(ox + 25, y0 + 6, 14, 5, 'c');
+    for (let i = 0; i < 4; i++) img.rect(ox + 6 + (spin * 3 + i * 7) % 18, y0 + 20 + i * 8, 8, 1, 'L');
+    img.rect(ox + 24, 54, 16, 6, 'K');
+    img.rect(ox + 16, 60, 32, 2, 'g');
+    return;
+  }
+  // jetpack on his back (right side), flame when flying
+  img.box(ox + 40, y0 + 22, 9, 18, 'g'); img.rect(ox + 41, y0 + 23, 2, 16, 'l');
+  if (fly) { img.rect(ox + 41, y0 + 40, 7, 6, 'Y'); img.rect(ox + 42, y0 + 46, 5, 6, 'F'); img.rect(ox + 43, y0 + 52, 3, 4, 'M'); }
+  // legs
+  img.rect(ox + 25, y0 + 42, 6, 16, 'N'); img.rect(ox + 33, y0 + 42, 6, 16, 'N');
+  img.rect(ox + 22, y0 + 56, 10, 4, 'K'); img.rect(ox + 33, y0 + 56, 9, 4, 'K');
+  // slim suit with white shirt and a green tie
+  img.box(ox + 21, y0 + 20, 22, 24, 'N');
+  img.rect(ox + 29, y0 + 21, 6, 14, 'W'); img.rect(ox + 31, y0 + 22, 2, 12, 'O');
+  img.rect(ox + 22, y0 + 21, 2, 22, 'n');
+  img.rect(ox + 38, y0 + 26, 3, 2, 'P');               // pink pocket square
+  // head: neat quiff, clean shaven, big smile, facing left
+  const hx = ox + 22, hy = y0 + 2;
+  img.box(hx, hy + 3, 17, 17, hurt ? 'W' : 'S');
+  img.rect(hx + 12, hy + 5, 4, 13, hurt ? 'L' : 's');
+  img.rect(hx - 1, hy, 18, 5, 'c'); img.rect(hx - 2, hy + 1, 6, 3, 'c'); img.rect(hx + 13, hy + 4, 4, 6, 'c'); img.px(hx + 2, hy, 'y');
+  img.rect(hx + 1, hy + 9, 3, 2, 'K'); img.rect(hx + 6, hy + 9, 3, 2, 'K');
+  img.rect(hx + 1, hy + 7, 3, 1, 'c'); img.rect(hx + 6, hy + 7, 3, 1, 'c');
+  img.px(hx - 1, hy + 12, 's');
+  if (hurt) img.rect(hx + 2, hy + 14, 5, 3, 'K');
+  else { img.rect(hx + 1, hy + 14, 8, 2, 'W'); img.rect(hx + 1, hy + 16, 8, 1, 'K'); img.px(hx, hy + 13, 'K'); img.px(hx + 9, hy + 13, 'K'); }
+  // arm
+  if (arm === 'throw') { img.line(ox + 25, y0 + 25, ox + 10, y0 + 18, 'N', 4); img.box(ox + 2, y0 + 12, 10, 12, 'O'); img.rect(ox + 3, y0 + 16, 8, 2, 'W'); }
+  else if (fly) { img.line(ox + 25, y0 + 25, ox + 14, y0 + 12, 'N', 4); img.rect(ox + 12, y0 + 9, 4, 4, 'S'); }
+  else { img.line(ox + 25, y0 + 25, ox + 18, y0 + 38, 'N', 4); img.rect(ox + 16, y0 + 37, 4, 4, 'S'); }
+}
+
+function makeJetset() {
+  const frames = [
+    { bob: 0 }, { bob: 1 },
+    { spin: 0 }, { spin: 1 },
+    { arm: 'throw' }, { fly: true },
+    { hurt: true, fly: true },
+  ];
+  const img = new Img(64 * frames.length, 64);
+  frames.forEach((f, i) => drawJetset(img, i * 64, f));
+  img.save('sprites/jetset.png');
+
+  // coalition agreement book "AAN DE SLAG" (16x12)
+  const book = new Img(16, 12);
+  book.box(0, 0, 16, 12, 'O');
+  book.rect(1, 1, 2, 10, 'o');
+  book.rect(4, 3, 10, 2, 'W'); book.rect(4, 7, 8, 1, 'J');
+  book.rect(14, 1, 1, 10, 'L');
+  book.save('sprites/boek.png');
+
+  // the infamous blue tax envelope (14x9)
+  const env = new Img(14, 9);
+  env.box(0, 0, 14, 9, 'a');
+  env.line(1, 1, 7, 5, 'n', 1); env.line(12, 1, 7, 5, 'n', 1);
+  env.rect(2, 5, 5, 2, 'W');
+  env.save('sprites/envelop.png');
+}
+
+// ---------------------------------------------------------------------------
+// THEME 5: BRUSSEL (the finale)
+// ---------------------------------------------------------------------------
+function makeBrusselTiles() {
+  const t = new Img(80, 16);
+  // 0 shiny blue-grey office plaza tiles
+  t.rect(0, 0, 16, 16, 'g');
+  t.rect(0, 0, 16, 2, 'l'); t.rect(0, 2, 16, 1, 'm');
+  t.rect(0, 9, 16, 1, 'G'); t.rect(8, 3, 1, 6, 'G'); t.rect(3, 10, 1, 6, 'G'); t.rect(12, 10, 1, 6, 'G');
+  t.px(4, 5, 'a'); t.px(13, 12, 'a');
+  // 1 underground
+  t.rect(16, 0, 16, 16, 'G');
+  t.rect(16, 7, 16, 1, 'D'); t.rect(16 + 5, 0, 1, 7, 'D'); t.rect(16 + 11, 8, 1, 8, 'D');
+  // 2 pile of dossiers
+  for (let i = 0; i < 4; i++) {
+    const y = 12 - i * 4, sh = (i % 2) * 2;
+    t.box(33 + sh, y, 14 - sh, 4, i % 2 ? 'L' : 'W');
+    t.rect(34 + sh, y + 1, 4, 2, i % 2 ? 'n' : 'O');
+  }
+  t.rect(36, 1, 6, 1, 'm');
+  // 3 grey filing cabinet
+  t.box(48, 0, 16, 16, 'l');
+  t.rect(49, 5, 14, 1, 'm'); t.rect(49, 10, 14, 1, 'm');
+  for (const y of [2, 7, 12]) { t.rect(54, y, 4, 1, 'G'); t.px(51, y, 'W'); }
+  // 4 office desk (one-way platform)
+  t.box(64, 0, 16, 5, 'w');
+  t.rect(65, 1, 14, 1, 'y');
+  t.rect(65, 5, 3, 11, 'G'); t.rect(76, 5, 3, 11, 'G');
+  t.rect(70, 5, 5, 3, 'l');
+  t.save('tiles/brussel.png');
+}
+
+// a flag with a circle of yellow stars on blue
+function euroFlag(b, x, y, w, h) {
+  b.box(x, y, w, h, 'n', 'K');
+  const cx = x + w / 2, cy = y + h / 2, r = Math.min(w, h) * 0.32;
+  for (let i = 0; i < 12; i++) b.px(cx + Math.cos((i / 12) * Math.PI * 2) * r, cy + Math.sin((i / 12) * Math.PI * 2) * r, 'Y');
+}
+
+function makeBrusselFar() {
+  const b = new Img(480, 270);
+  for (let y = 0; y < 270; y++) b.rect(0, y, 480, 1, y < 110 ? 'l' : 'L');   // grey Brussels sky
+  for (const [cx, cy, w] of [[80, 30, 90], [300, 50, 110], [450, 20, 60]]) {
+    b.rect(cx - w / 2, cy, w, 10, 'W'); b.rect(cx - w / 3, cy - 6, w / 1.6, 7, 'W'); b.rect(cx - w / 2 + 6, cy + 9, w - 12, 3, 'l');
+  }
+  // glass office blocks
+  for (const [x, w, h] of [[0, 90, 150], [100, 70, 120], [330, 80, 170], [420, 60, 130]]) {
+    const top = 230 - h;
+    b.rect(x, top, w, h, 'n');
+    for (let gy = top + 4; gy < 230; gy += 8) for (let gx = x + 3; gx < x + w - 3; gx += 7) b.rect(gx, gy, 5, 5, (gx + gy) % 3 ? 'a' : 'A');
+    b.rect(x, top, w, 2, 'G');
+  }
+  // the Atomium
+  const ax = 250, ay = 100, d = 34;
+  const nodes = [[0, -d], [-d, 0], [d, 0], [0, d], [0, 0], [-d * 0.6, -d * 0.6], [d * 0.6, d * 0.6], [-d * 0.6, d * 0.6], [d * 0.6, -d * 0.6]];
+  for (const [nx, ny] of nodes) b.line(ax, ay, ax + nx, ay + ny, 'm', 3);
+  for (const [i, j] of [[0, 1], [0, 2], [1, 3], [2, 3]]) b.line(ax + nodes[i][0], ay + nodes[i][1], ax + nodes[j][0], ay + nodes[j][1], 'm', 2);
+  b.line(ax - 14, ay + d, ax - 22, 230, 'm', 3); b.line(ax + 14, ay + d, ax + 22, 230, 'm', 3); b.line(ax, ay + d, ax, 230, 'm', 3);
+  for (const [nx, ny] of nodes) { b.disc(ax + nx, ay + ny, 9, 'K'); b.disc(ax + nx, ay + ny, 8, 'l'); b.disc(ax + nx - 3, ay + ny - 3, 3, 'W'); }
+  // row of flags
+  for (let x = 20; x < 480; x += 70) { b.rect(x, 170, 2, 60, 'm'); euroFlag(b, x + 2, 172, 22, 15); }
+  b.rect(0, 230, 480, 40, 'g');
+  b.save('backgrounds/brussel_ver.png');
+}
+
+function makeBrusselMid() {
+  const b = new Img(480, 270);
+  // Opa's conspiracy board: corkboard on posts, everything linked with red string
+  const bx = 286, by = 132, bw = 150, bh = 96;
+  b.rect(bx + 14, by + bh, 4, 240 - by - bh, 'w'); b.rect(bx + bw - 18, by + bh, 4, 240 - by - bh, 'w');
+  b.box(bx - 3, by - 3, bw + 6, bh + 6, 'x');
+  b.rect(bx, by, bw, bh, 'B');
+  for (let i = 0; i < 60; i++) b.px(bx + ((i * 37) % bw), by + ((i * 53) % bh), 'C');   // cork texture
+  b.rect(bx, by, bw, 11, 'P'); b.textCentered('HET ZIT ALLEMAAL ZO:', bx + bw / 2, by + 2, 'W');
+  const pins = [];
+  const card = (x, y, w, h, fill = 'W') => { b.box(x, y, w, h, fill); pins.push([x + Math.floor(w / 2), y + 1]); };
+  // 1. cartoon of a blonde EU lady with pearls: "URSULA?"
+  card(bx + 4, by + 16, 46, 40);
+  b.rect(bx + 17, by + 19, 20, 14, 'Y'); b.rect(bx + 20, by + 23, 14, 12, 'S');
+  b.rect(bx + 22, by + 27, 2, 1, 'K'); b.rect(bx + 29, by + 27, 2, 1, 'K'); b.rect(bx + 24, by + 31, 6, 1, 'F');
+  b.rect(bx + 17, by + 36, 20, 7, 'n'); for (let x = bx + 20; x < bx + 35; x += 2) b.px(x, by + 36, 'W');
+  b.text('URSULA?', bx + 6, by + 46, 'K');
+  // 2. "IMF!!" note
+  card(bx + 58, by + 18, 34, 14, 'Y'); b.text('IMF!!', bx + 61, by + 22, 'M');
+  // 3. circle of stars
+  card(bx + 108, by + 16, 30, 22, 'n');
+  for (let i = 0; i < 12; i++) b.px(bx + 123 + Math.cos((i / 12) * Math.PI * 2) * 7, by + 27 + Math.sin((i / 12) * Math.PI * 2) * 7, 'Y');
+  // 4. "GELD?!" note
+  card(bx + 54, by + 46, 38, 14, 'q'); b.text('GELD?!', bx + 56, by + 50, 'K');
+  // 5. bottle with the tethered cap: "DE DOP!"
+  card(bx + 104, by + 48, 38, 30);
+  b.rect(bx + 112, by + 58, 6, 16, 'A'); b.rect(bx + 113, by + 54, 4, 4, 'A'); b.rect(bx + 113, by + 52, 4, 2, 'M');
+  b.line(bx + 117, by + 53, bx + 121, by + 56, 'M', 1);
+  b.text('DE', bx + 122, by + 58, 'K'); b.text('DOP', bx + 120, by + 67, 'K');
+  // question marks and "WAKKER WORDEN!"
+  b.text('?', bx + 52, by + 36, 'M'); b.text('?!', bx + 94, by + 36, 'M'); b.text('??', bx + 40, by + 62, 'M');
+  b.rect(bx + 6, by + 80, 100, 11, 'W'); b.text('WAKKER WORDEN!', bx + 9, by + 82, 'M');
+  // red strings between the pins
+  for (const [i, j] of [[0, 1], [1, 2], [0, 3], [3, 4], [1, 3], [2, 4], [0, 4]])
+    b.line(pins[i][0], pins[i][1], pins[j][0], pins[j][1], 'M', 1);
+  for (const [x, y] of pins) { b.disc(x, y, 1, 'P'); b.px(x, y - 1, 'W'); }
+
+  // lamp posts with flags
+  for (const lx of [60, 210]) {
+    b.rect(lx, 130, 3, 110, 'K'); b.box(lx - 5, 122, 13, 10, 'Y');
+    euroFlag(b, lx + 3, 140, 16, 11);
+  }
+  b.save('backgrounds/brussel_midden.png');
+}
+
+// FINAL BOSS: Brussel (80x80, faces LEFT). A gigantic blob of paperwork with an
+// official seal, angry eyes and a huge rubber stamp.
+// Frames: 0-1 idle (breathing), 2-3 crawling, 4 stamp raised, 5 stamp down, 6 hurt.
+function drawBrussel(img, ox, { breathe = 0, crawl = -1, stamp = 'rest', hurt = false }) {
+  const top = 14 - breathe;
+  const shift = crawl >= 0 ? crawl * 2 - 1 : 0;
+  // body: a mound of stacked paper
+  for (let y = top; y < 78; y++) {
+    const k = (y - top) / (78 - top);
+    const half = Math.round(18 + Math.sqrt(k) * 20);
+    img.rect(ox + 42 + shift - half, y, half * 2, 1, 'K');
+    img.rect(ox + 43 + shift - half, y, half * 2 - 2, 1, (y % 5 === 0) ? 'l' : (y % 5 === 2 ? 'L' : 'W'));
+  }
+  for (let y = top + 6; y < 76; y += 5) img.rect(ox + 30 + shift + ((y * 7) % 9), y, 10 + (y % 7), 1, 'm');   // text lines
+  // paper corners sticking out
+  for (const [x, y] of [[20, 50], [62, 44], [26, 68], [60, 66]]) { img.box(ox + x + shift, y, 8, 6, 'W'); img.rect(ox + x + 1 + shift, y + 2, 5, 1, 'm'); }
+  // official seal: blue with a ring of stars
+  img.disc(ox + 44 + shift, 50, 10, 'K'); img.disc(ox + 44 + shift, 50, 9, 'n');
+  for (let i = 0; i < 12; i++) img.px(ox + 44 + shift + Math.cos((i / 12) * Math.PI * 2) * 6, 50 + Math.sin((i / 12) * Math.PI * 2) * 6, 'Y');
+  // angry eyes and mouth
+  const ey = top + 14;
+  img.box(ox + 28 + shift, ey, 10, 8, hurt ? 'W' : 'W', 'K'); img.box(ox + 42 + shift, ey, 10, 8, 'W', 'K');
+  if (hurt) { img.line(ox + 29 + shift, ey + 1, ox + 36 + shift, ey + 6, 'K', 1); img.line(ox + 36 + shift, ey + 1, ox + 29 + shift, ey + 6, 'K', 1); img.line(ox + 43 + shift, ey + 1, ox + 50 + shift, ey + 6, 'K', 1); img.line(ox + 50 + shift, ey + 1, ox + 43 + shift, ey + 6, 'K', 1); }
+  else { img.rect(ox + 30 + shift, ey + 3, 3, 3, 'K'); img.rect(ox + 44 + shift, ey + 3, 3, 3, 'K'); }
+  img.line(ox + 27 + shift, ey - 3, ox + 37 + shift, ey + 1, 'K', 2); img.line(ox + 53 + shift, ey - 3, ox + 43 + shift, ey + 1, 'K', 2);
+  img.box(ox + 34 + shift, ey + 12, 12, hurt ? 6 : 3, 'K'); if (!hurt) img.rect(ox + 35 + shift, ey + 13, 10, 1, 'F');
+  // paper arm + giant rubber stamp
+  const hand = stamp === 'up' ? [ox + 14, 10] : stamp === 'down' ? [ox + 10, 52] : [ox + 16, 40];
+  img.line(ox + 30 + shift, 44, hand[0], hand[1], 'K', 5); img.line(ox + 30 + shift, 44, hand[0], hand[1], 'L', 3);
+  const sx = hand[0] - 10, sy = stamp === 'down' ? hand[1] + 2 : hand[1] - 2;
+  img.box(sx + 7, sy - 8, 6, 9, 'x');                     // handle
+  img.disc(sx + 10, sy - 10, 4, 'K'); img.disc(sx + 10, sy - 10, 3, 'w');
+  img.box(sx, sy, 20, 8, 'M', 'K'); img.rect(sx + 1, sy + 6, 18, 1, 'u');
+}
+
+function makeBrussel() {
+  const frames = [
+    { breathe: 0 }, { breathe: 2 },
+    { crawl: 0 }, { crawl: 1, breathe: 1 },
+    { stamp: 'up' }, { stamp: 'down', breathe: -1 },
+    { hurt: true, stamp: 'up' },
+  ];
+  const img = new Img(80 * frames.length, 80);
+  frames.forEach((f, i) => drawBrussel(img, i * 80, f));
+  img.save('sprites/brussel.png');
+
+  // little walking rule (§) that splits off (16x18, 2 frames), faces LEFT
+  const r = new Img(32, 18);
+  for (let f = 0; f < 2; f++) {
+    const ox = f * 16;
+    r.box(ox + 2, 0, 12, 13, 'W');
+    // a § sign
+    r.rect(ox + 6, 2, 4, 1, 'K'); r.px(ox + 5, 3, 'K'); r.rect(ox + 6, 4, 3, 1, 'K'); r.px(ox + 9, 5, 'K'); r.rect(ox + 6, 6, 3, 1, 'K');
+    r.px(ox + 5, 7, 'K'); r.rect(ox + 6, 8, 3, 1, 'K'); r.px(ox + 9, 9, 'K'); r.rect(ox + 5, 10, 4, 1, 'K');
+    r.line(ox + 3, 2, ox + 5, 1, 'K', 1); r.px(ox + 3, 4, 'M');
+    const [a, bq] = f ? [[5, 0], [10, 2]] : [[5, 2], [10, 0]];
+    r.rect(ox + a[0], 13, 1, 4 - a[1], 'K'); r.rect(ox + a[0] - 2, 17 - a[1], 3, 1, 'K');
+    r.rect(ox + bq[0], 13, 1, 4 - bq[1], 'K'); r.rect(ox + bq[0] - 2, 17 - bq[1], 3, 1, 'K');
+  }
+  r.save('sprites/regeltje.png');
+
+  // a falling sheet of paper (12x10)
+  const sheet = new Img(12, 10);
+  sheet.box(0, 0, 12, 10, 'W');
+  sheet.rect(2, 2, 7, 1, 'm'); sheet.rect(2, 4, 8, 1, 'm'); sheet.rect(2, 6, 5, 1, 'm');
+  sheet.px(9, 7, 'n'); sheet.px(10, 7, 'Y');
+  sheet.save('sprites/richtlijn.png');
+}
+
+function makeAtticMid() {
+  const b = new Img(480, 270);
+  // tie beam
+  b.rect(0, 100, 480, 9, 'K');
+  b.rect(0, 101, 480, 7, 'w');
+  b.rect(0, 101, 480, 1, 'y');
+  b.rect(0, 107, 480, 1, 'x');
+  // posts
+  for (const px of [60, 300]) {
+    b.rect(px, 108, 12, 162, 'K');
+    b.rect(px + 1, 108, 10, 162, 'w');
+    b.rect(px + 1, 108, 1, 162, 'y');
+    b.rect(px + 9, 108, 2, 162, 'x');
+    // cobweb
+    for (let i = 0; i < 4; i++) b.line(px + 12, 109, px + 12 + 16 - i * 4, 109 + i * 5, 'm');
+    b.line(px + 16, 109, px + 13, 113, 'l');
+    b.line(px + 21, 109, px + 14, 118, 'l');
+  }
+  // hanging light bulb
+  b.rect(180, 108, 1, 32, 'K');
+  b.box(178, 139, 5, 5, 'g');
+  b.disc(180, 149, 5, 'K');
+  b.disc(180, 149, 4, 'Y');
+  b.px(178, 147, 'W'); b.px(179, 146, 'W');
+  // pink poster on the right post
+  b.box(286, 136, 40, 44, 'P');
+  b.rect(287, 137, 38, 1, 'q');
+  ['OPA', 'HEEFT', 'ALTIJD', 'GELIJK'].forEach((s, i) => b.textCentered(s, 306, 141 + i * 9, 'W'));
+  b.px(288, 138, 'l'); b.px(323, 138, 'l');
+  b.save('backgrounds/zolder_midden.png');
+}
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+function makeFont() {
+  const perRow = 16;
+  const img = new Img(perRow * 6, Math.ceil(CHARS.length / perRow) * 8);
+  [...CHARS].forEach((ch, i) => img.text(ch, (i % perRow) * 6, Math.floor(i / perRow) * 8, 'W'));
+  img.save('ui/font.png');
+
+  // Bold variant (7x8 cells): every pixel doubled to the right.
+  const bold = new Img(perRow * 7, Math.ceil(CHARS.length / perRow) * 8);
+  [...CHARS].forEach((ch, n) => {
+    const ox = (n % perRow) * 7, oy = Math.floor(n / perRow) * 8;
+    GLYPHS[ch].forEach((row, j) => [...row].forEach((p, i) => {
+      if (p === '#') { bold.px(ox + i, oy + j, 'W'); bold.px(ox + i + 1, oy + j, 'W'); }
+    }));
+  });
+  bold.save('ui/font_bold.png');
+}
+
+function makeHudIcon() {
+  // Pink block with a white "stencil" of Opa's head, a nod to the site header.
+  const img = new Img(20, 20);
+  img.rect(0, 0, 20, 20, 'P');
+  img.stamp(HEAD, 1, 0, { map: { K: 'P', h: 'W', S: 'W', s: 'W', m: 'W', l: 'W', L: 'W', W: 'P' } });
+  img.save('ui/hud_icon.png');
+
+  // SNOR's icon: his head in full colour on the pink block (hat and moustache read better than a stencil)
+  const icon = new Img(20, 20);
+  icon.rect(0, 0, 20, 20, 'P');
+  icon.stamp(COWBOY_HEAD, -2, 0);
+  icon.save('ui/hud_icon_snor.png');
+
+  const ama = new Img(20, 20);
+  ama.rect(0, 0, 20, 20, 'P');
+  ama.stamp(AMAZONE_HEAD, 0, 0);
+  ama.save('ui/hud_icon_amazone.png');
+}
+
+function makeTouchButtons() {
+  // 0 left, 1 right, 2 jump, 3 attack, 4 CAPS LOCK (rage)
+  const img = new Img(120, 24);
+  img.disc(108, 12, 11, 'W');
+  img.disc(108, 12, 9, 'P');
+  for (let k = 0; k < 6; k++) img.rect(108 - k, 4 + k, k * 2 + 1, 1, 'W'); // arrow head
+  img.rect(106, 10, 5, 4, 'W');                                           // arrow stem
+  img.rect(105, 16, 7, 2, 'W');                                           // caps bar
+  for (let i = 0; i < 4; i++) {
+    const cx = i * 24 + 12, cy = 12;
+    img.disc(cx, cy, 11, 'P');
+    img.disc(cx, cy, 9, 'K');
+  }
+  const tri = (cx, cy, dir) => {
+    for (let k = 0; k < 6; k++) {
+      if (dir === 'L') img.rect(cx - 3 + k, cy - k, 1, k * 2 + 1, 'W');
+      if (dir === 'R') img.rect(cx + 3 - k, cy - k, 1, k * 2 + 1, 'W');
+      if (dir === 'U') img.rect(cx - k, cy - 3 + k, k * 2 + 1, 1, 'W');
+    }
+  };
+  tri(12, 12, 'L');
+  tri(36, 12, 'R');
+  tri(60, 11, 'U');
+  img.rect(57, 15, 7, 2, 'W');
+  // keyboard icon
+  img.box(76, 9, 16, 8, 'E', 'W');
+  for (let x = 78; x < 90; x += 2) { img.px(x, 11, 'K'); img.px(x, 13, 'K'); }
+  img.rect(80, 15, 8, 1, 'K');
+  img.save('ui/touch_buttons.png');
+}
+
+function makePaletteFiles() {
+  const img = new Img(64, 40);
+  PALETTE.forEach(([k], i) => img.rect((i % 8) * 8, Math.floor(i / 8) * 8, 8, 8, k));
+  img.save('palette.png');
+  const gpl = ['GIMP Palette', 'Name: Reaguurder', 'Columns: 8', '#']
+    .concat(PALETTE.map(([k, h, name]) => `${rgb(h).map((v) => String(v).padStart(3)).join(' ')}\t${name} (${k})`))
+    .join('\n');
+  fs.writeFileSync(path.join(ROOT, 'assets', 'palette.gpl'), gpl + '\n');
+  console.log('  wrote assets/palette.gpl');
+}
+
+// ---------------------------------------------------------------------------
+console.log('Reaguurder art:');
+makeOpa();
+makeSnor();
+makeAmazone();
+makeTiles();
+makeProps();
+makeParticles();
+makeKrantenkop();
+makeBreaking();
+makeComputer();
+makePowerups();
+makeClickbait();
+makeBetaalmuur();
+makeLiveblog();
+makeOpiniestuk();
+makeFactchecker();
+makeScootmobiel();
+makeModerator();
+makeAtticFar();
+makeAtticMid();
+makeDorpTiles();
+makeDorpFar();
+makeDorpMid();
+makeKlimaatpaus();
+makeWeilandTiles();
+makeWeilandFar();
+makeWeilandMid();
+makeStientje();
+makeBinnenhofTiles();
+makeBinnenhofFar();
+makeBinnenhofMid();
+makeJetset();
+makeBrusselTiles();
+makeBrusselFar();
+makeBrusselMid();
+makeBrussel();
+makeFont();
+makeHudIcon();
+makeTouchButtons();
+makePaletteFiles();

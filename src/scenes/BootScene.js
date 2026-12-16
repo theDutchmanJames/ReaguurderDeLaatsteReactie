@@ -1,0 +1,155 @@
+import { COLORS, FONT_CHARS, WIDTH, HEIGHT } from '../config.js';
+import { geluid } from '../geluid.js';
+import { SPELERS } from '../spelers.js';
+
+export class BootScene extends Phaser.Scene {
+  constructor() { super('Boot'); }
+
+  preload() {
+    // simple pink loading bar
+    const bar = this.add.rectangle(WIDTH / 2 - 80, HEIGHT / 2, 0, 6, COLORS.pink).setOrigin(0, 0.5);
+    this.add.rectangle(WIDTH / 2, HEIGHT / 2, 164, 10).setStrokeStyle(1, COLORS.white);
+    this.load.on('progress', (p) => (bar.width = 160 * p));
+
+    this.load.spritesheet('opa', 'assets/sprites/opa.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet('krantenkop', 'assets/sprites/krantenkop.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.spritesheet('clickbait', 'assets/sprites/clickbait.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.spritesheet('betaalmuur', 'assets/sprites/betaalmuur.png', { frameWidth: 16, frameHeight: 64 });
+    this.load.spritesheet('liveblog', 'assets/sprites/liveblog.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.spritesheet('updateje', 'assets/sprites/updateje.png', { frameWidth: 12, frameHeight: 12 });
+    this.load.spritesheet('opiniestuk', 'assets/sprites/opiniestuk.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('factchecker', 'assets/sprites/factchecker.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.spritesheet('scootmobiel', 'assets/sprites/scootmobiel.png', { frameWidth: 40, frameHeight: 24 });
+    this.load.spritesheet('breaking', 'assets/sprites/breaking.png', { frameWidth: 64, frameHeight: 16 });
+    this.load.image('computer', 'assets/sprites/computer.png');
+    this.load.spritesheet('opa_h', 'assets/sprites/opa_banhammer.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet('snor', 'assets/sprites/snor.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet('snor_h', 'assets/sprites/snor_banhammer.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.image('hud_icon_snor', 'assets/ui/hud_icon_snor.png');
+    this.load.spritesheet('amazone', 'assets/sprites/amazone.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet('amazone_h', 'assets/sprites/amazone_banhammer.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.image('hud_icon_amazone', 'assets/ui/hud_icon_amazone.png');
+    this.load.spritesheet('powerups', 'assets/sprites/powerups.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('aluhoed', 'assets/sprites/aluhoed.png');
+    this.load.spritesheet('moderator', 'assets/sprites/moderator.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.spritesheet('banwave', 'assets/sprites/banwave.png', { frameWidth: 24, frameHeight: 12 });
+    this.load.image('waarschuwing', 'assets/sprites/waarschuwing.png');
+    this.load.spritesheet('tiles_dorp', 'assets/tiles/dorp.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('dorp_ver', 'assets/backgrounds/dorp_ver.png');
+    this.load.image('dorp_midden', 'assets/backgrounds/dorp_midden.png');
+    this.load.spritesheet('klimaatpaus', 'assets/sprites/klimaatpaus.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.spritesheet('windmolen', 'assets/sprites/windmolen.png', { frameWidth: 32, frameHeight: 56 });
+    this.load.image('akkoord', 'assets/sprites/akkoord.png');
+    this.load.spritesheet('tiles_weiland', 'assets/tiles/weiland.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('weiland_ver', 'assets/backgrounds/weiland_ver.png');
+    this.load.image('weiland_midden', 'assets/backgrounds/weiland_midden.png');
+    this.load.spritesheet('stientje', 'assets/sprites/stientje.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.spritesheet('stikstofzone', 'assets/sprites/stikstofzone.png', { frameWidth: 48, frameHeight: 10 });
+    this.load.image('formulier', 'assets/sprites/formulier.png');
+    this.load.spritesheet('tiles_binnenhof', 'assets/tiles/binnenhof.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('binnenhof_ver', 'assets/backgrounds/binnenhof_ver.png');
+    this.load.image('binnenhof_midden', 'assets/backgrounds/binnenhof_midden.png');
+    this.load.spritesheet('jetset', 'assets/sprites/jetset.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.image('boek', 'assets/sprites/boek.png');
+    this.load.image('envelop', 'assets/sprites/envelop.png');
+    this.load.spritesheet('tiles_brussel', 'assets/tiles/brussel.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('brussel_ver', 'assets/backgrounds/brussel_ver.png');
+    this.load.image('brussel_midden', 'assets/backgrounds/brussel_midden.png');
+    this.load.spritesheet('brussel', 'assets/sprites/brussel.png', { frameWidth: 80, frameHeight: 80 });
+    this.load.spritesheet('regeltje', 'assets/sprites/regeltje.png', { frameWidth: 16, frameHeight: 18 });
+    this.load.image('richtlijn', 'assets/sprites/richtlijn.png');
+    this.load.spritesheet('props', 'assets/sprites/props.png', { frameWidth: 16, frameHeight: 20 });
+    this.load.spritesheet('particles', 'assets/sprites/particles.png', { frameWidth: 6, frameHeight: 6 });
+    this.load.spritesheet('tiles_zolder', 'assets/tiles/zolder.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('touch', 'assets/ui/touch_buttons.png', { frameWidth: 24, frameHeight: 24 });
+    this.load.image('zolder_ver', 'assets/backgrounds/zolder_ver.png');
+    this.load.image('zolder_midden', 'assets/backgrounds/zolder_midden.png');
+    this.load.image('hud_icon', 'assets/ui/hud_icon.png');
+    this.load.image('font', 'assets/ui/font.png');
+    this.load.image('font_bold', 'assets/ui/font_bold.png');
+  }
+
+  create() {
+    document.getElementById('laden')?.remove();
+    geluid.init(this.game);
+
+    // Pixel font from assets/ui/font.png
+    const fontData = Phaser.GameObjects.RetroFont.Parse(this, {
+      image: 'font',
+      width: 6,
+      height: 8,
+      chars: FONT_CHARS,
+      charsPerRow: 16,
+      spacing: { x: 0, y: 0 },
+      offset: { x: 0, y: 0 },
+      lineSpacing: 2,
+    });
+    this.cache.bitmapFont.add('font', fontData);
+    this.cache.bitmapFont.add('font_bold', Phaser.GameObjects.RetroFont.Parse(this, {
+      image: 'font_bold',
+      width: 7,
+      height: 8,
+      chars: FONT_CHARS,
+      charsPerRow: 16,
+      spacing: { x: 0, y: 0 },
+      offset: { x: 0, y: 0 },
+      lineSpacing: 2,
+    }));
+
+    // Player animations, for every character (frame numbers match tools/make-art.mjs):
+    // 'opa-walk', 'snor-walk', ... and with the banhammer 'opa-walk-h', 'snor-walk-h', ...
+    for (const sp of Object.values(SPELERS)) {
+      const a = (name, frames, frameRate, repeat = -1) =>
+        this.anims.create({ key: `${sp.key}-${name}`, frames: this.anims.generateFrameNumbers(sp.sprite, { frames }), frameRate, repeat });
+      a('idle', [0, 1], 2);
+      a('walk', [2, 3, 4, 5], 9);
+      a('jump', [6], 1);
+      a('fall', [7], 1);
+      a('attack', [8, 9, 10], sp.wapen === 'klus' || sp.wapen === 'gitaar' ? 14 : 16, 0);
+      a('hurt', [11], 1);
+      a('rage', [12, 13, 14, 15], 14);
+      const h = (name, frames, frameRate, repeat = -1) =>
+        this.anims.create({ key: `${sp.key}-${name}-h`, frames: this.anims.generateFrameNumbers(sp.spriteHamer, { frames }), frameRate, repeat });
+      h('idle', [0, 1], 2);
+      h('walk', [2, 3, 4, 5], 9);
+      h('jump', [6], 1);
+      h('fall', [7], 1);
+      h('attack', [8, 9, 10], 13, 0);
+      h('hurt', [11], 1);
+    }
+
+    this.anims.create({ key: 'kk-walk', frames: this.anims.generateFrameNumbers('krantenkop', { frames: [0, 1, 2, 3] }), frameRate: 7, repeat: -1 });
+    this.anims.create({ key: 'lb-live', frames: this.anims.generateFrameNumbers('liveblog', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
+    this.anims.create({ key: 'upd-walk', frames: this.anims.generateFrameNumbers('updateje', { frames: [0, 1] }), frameRate: 10, repeat: -1 });
+    this.anims.create({ key: 'op-walk', frames: this.anims.generateFrameNumbers('opiniestuk', { frames: [0, 1, 2, 3] }), frameRate: 4, repeat: -1 });
+    this.anims.create({ key: 'fc-walk', frames: this.anims.generateFrameNumbers('factchecker', { frames: [0, 1, 2, 3] }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'scoot', frames: this.anims.generateFrameNumbers('scootmobiel', { frames: [0, 1] }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'mod-idle', frames: this.anims.generateFrameNumbers('moderator', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
+    this.anims.create({ key: 'mod-roll', frames: this.anims.generateFrameNumbers('moderator', { frames: [2, 3] }), frameRate: 12, repeat: -1 });
+    this.anims.create({ key: 'paus-idle', frames: this.anims.generateFrameNumbers('klimaatpaus', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
+    this.anims.create({ key: 'paus-walk', frames: this.anims.generateFrameNumbers('klimaatpaus', { frames: [2, 3] }), frameRate: 6, repeat: -1 });
+    this.anims.create({ key: 'stien-idle', frames: this.anims.generateFrameNumbers('stientje', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
+    this.anims.create({ key: 'stien-walk', frames: this.anims.generateFrameNumbers('stientje', { frames: [2, 3] }), frameRate: 7, repeat: -1 });
+    this.anims.create({ key: 'jet-idle', frames: this.anims.generateFrameNumbers('jetset', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
+    this.anims.create({ key: 'jet-spin', frames: this.anims.generateFrameNumbers('jetset', { frames: [2, 3] }), frameRate: 14, repeat: -1 });
+    this.anims.create({ key: 'brussel-idle', frames: this.anims.generateFrameNumbers('brussel', { frames: [0, 1] }), frameRate: 2, repeat: -1 });
+    this.anims.create({ key: 'brussel-crawl', frames: this.anims.generateFrameNumbers('brussel', { frames: [2, 3] }), frameRate: 5, repeat: -1 });
+    this.anims.create({ key: 'regeltje', frames: this.anims.generateFrameNumbers('regeltje', { frames: [0, 1] }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'windmolen', frames: this.anims.generateFrameNumbers('windmolen', { frames: [0, 1, 2] }), frameRate: 14, repeat: -1 });
+    this.anims.create({ key: 'banwave', frames: this.anims.generateFrameNumbers('banwave', { frames: [0, 1] }), frameRate: 10, repeat: -1 });
+    this.anims.create({ key: 'breaking-fly', frames: this.anims.generateFrameNumbers('breaking', { frames: [0, 1] }), frameRate: 12, repeat: -1 });
+
+    // ?spelen in the address skips the start screen (handy for testing)
+    if (new URLSearchParams(location.search).has('spelen')) {
+      this.registry.set('ronde', Number(new URLSearchParams(location.search).get('ronde')) || 1);
+      this.registry.set('duimpjes', 0);
+      this.registry.set('opaModus', new URLSearchParams(location.search).get('opamodus') === '1');
+      this.registry.set('speler', new URLSearchParams(location.search).get('speler') || 'opa');
+      this.registry.set('tempo', Number(new URLSearchParams(location.search).get('tempo')) || 1);
+      this.scene.start('Game');
+      this.scene.launch('UI');
+    } else {
+      this.scene.start('Title');
+    }
+  }
+}

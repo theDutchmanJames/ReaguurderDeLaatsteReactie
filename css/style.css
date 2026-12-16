@@ -1,0 +1,52 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+}
+
+#game canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+#laden {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff2ea0;
+  font: 900 24px/1 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+/* Portrait on a touch device: ask to rotate. */
+#draai {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #000;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+#draai .blok {
+  background: #ff2ea0;
+  color: #fff;
+  font: 900 28px/1.2 system-ui, sans-serif;
+  padding: 24px 32px;
+  text-align: center;
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  #draai { display: flex; }
+}
