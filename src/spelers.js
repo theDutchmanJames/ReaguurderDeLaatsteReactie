@@ -38,6 +38,7 @@ export const SPELERS = {
     hoedDy: -4,
     wapen: 'klus',           // the klustoetsenbord: sledgehammer with a keyboard taped on
     woorden: ['BONK!', 'TIK TIK BONK!', 'KLUSJE GEKLAARD!', 'VASTGETAPET!', 'YEEHAW!', 'OPHEF!'],
+    pickups: { koffie: { frame: 8, tekst: 'YEEHAW, EEN PILSJE!' } },   // beer instead of coffee
   },
   amazone: {
     key: 'amazone',

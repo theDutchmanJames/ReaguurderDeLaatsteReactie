@@ -1165,7 +1165,7 @@ function makeScootmobiel() {
 }
 
 function makePowerups() {
-  const img = new Img(128, 16);
+  const img = new Img(144, 16);
   // 0 banhammer
   img.line(4, 14, 10, 7, 'K', 4); img.line(4, 14, 10, 7, 'y', 2);
   img.box(6, 1, 9, 9, 'P');
@@ -1230,6 +1230,15 @@ function makePowerups() {
   img.rect(tx + 13, 4, 1, 8, 'K'); img.rect(tx + 12, 5, 1, 7, 'l');  // side
   img.px(tx + 6, 8, 'l'); img.px(tx + 9, 7, 'l'); img.px(tx + 8, 10, 'l');  // texture
   img.px(tx + 12, 2, 'j'); img.px(tx + 13, 1, 'O'); img.px(tx + 13, 2, 'j');   // a leaf of herbs
+  // 8 SNOR's version of the coffee: a pint of beer with a foam head
+  const bx = 128;
+  img.box(bx + 3, 3, 9, 12, 'Y');                    // glass full of beer
+  img.rect(bx + 4, 4, 7, 10, 'Y'); img.rect(bx + 9, 4, 2, 10, 'B');   // shading
+  img.px(bx + 5, 8, 'W'); img.px(bx + 7, 11, 'W'); img.px(bx + 6, 6, 'L');   // bubbles
+  img.rect(bx + 2, 1, 11, 4, 'K');                   // foam head
+  img.rect(bx + 3, 1, 9, 3, 'W'); img.px(bx + 2, 1, '.'); img.px(bx + 12, 1, '.');
+  img.rect(bx + 4, 0, 3, 1, 'K'); img.rect(bx + 8, 0, 3, 1, 'K'); img.rect(bx + 5, 0, 1, 1, 'W');
+  img.rect(bx + 12, 6, 2, 1, 'K'); img.rect(bx + 13, 7, 1, 4, 'K'); img.rect(bx + 12, 11, 2, 1, 'K');   // handle
   img.save('sprites/powerups.png');
 
   // The hat as worn on Opa's head (16x10), facing right
