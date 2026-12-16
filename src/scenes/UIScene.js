@@ -270,8 +270,8 @@ export class UIScene extends Phaser.Scene {
     this.levelDonePanel.setVisible(!!d);
     if (!d) return;
     const tijd = `${Math.floor(d.secs / 60)}:${String(d.secs % 60).padStart(2, '0')}`;
-    this.ldTitle.setText(d.finale ? kies(this.speler.gelijk) : 'REACTIE GEPLAATST!');
-    this.ldLines[0].setText(d.finale ? `BRUSSEL VERSLAGEN IN ${tijd}! NOG EEN RONDJE?` : `RONDE ${d.ronde} UITGESPEELD IN ${tijd}`);
+    this.ldTitle.setText(d.finale ? kies(this.speler.gelijk) : d.titel ?? 'REACTIE GEPLAATST!');
+    this.ldLines[0].setText(d.finale ? `KLETS-GPT VERSLAGEN IN ${tijd}! NOG EEN RONDJE?` : `RONDE ${d.ronde} UITGESPEELD IN ${tijd}`);
     this.ldLines[1].setText(`KRANTEN VERSCHEURD: ${d.kranten}`);
     this.ldLines[2].setText(this.registry.get('nieuwRecord') ? `TOTAAL: ${d.totaal} - NIEUW RECORD!` : `TOTAAL: ${d.totaal} DUIMPJES`);
     this.ldScore.setText(`+${d.duimpjes} DUIMPJES`);

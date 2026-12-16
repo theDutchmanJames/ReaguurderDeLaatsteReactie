@@ -25,6 +25,9 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('karretje', 'assets/sprites/karretje.png', { frameWidth: 38, frameHeight: 26 });
     this.load.spritesheet('breaking', 'assets/sprites/breaking.png', { frameWidth: 64, frameHeight: 16 });
     this.load.image('computer', 'assets/sprites/computer.png');
+    this.load.image('werkbank', 'assets/sprites/werkbank.png');
+    this.load.image('picknick', 'assets/sprites/picknick.png');
+    this.load.image('knuffelboom', 'assets/sprites/knuffelboom.png');
     this.load.spritesheet('opa_h', 'assets/sprites/opa_banhammer.png', { frameWidth: 48, frameHeight: 48 });
     this.load.spritesheet('snor', 'assets/sprites/snor.png', { frameWidth: 48, frameHeight: 48 });
     this.load.spritesheet('snor_h', 'assets/sprites/snor_banhammer.png', { frameWidth: 48, frameHeight: 48 });
@@ -64,6 +67,25 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('brussel', 'assets/sprites/brussel.png', { frameWidth: 80, frameHeight: 80 });
     this.load.spritesheet('regeltje', 'assets/sprites/regeltje.png', { frameWidth: 16, frameHeight: 18 });
     this.load.image('richtlijn', 'assets/sprites/richtlijn.png');
+    this.load.spritesheet('tiles_bos', 'assets/tiles/bos.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('bos_ver', 'assets/backgrounds/bos_ver.png');
+    this.load.image('bos_midden', 'assets/backgrounds/bos_midden.png');
+    this.load.spritesheet('naturist', 'assets/sprites/naturist.png', { frameWidth: 24, frameHeight: 32 });
+    this.load.spritesheet('hond', 'assets/sprites/hond.png', { frameWidth: 24, frameHeight: 14 });
+    this.load.image('uitgang', 'assets/sprites/uitgang.png');
+    this.load.spritesheet('tiles_davos', 'assets/tiles/davos.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('davos_ver', 'assets/backgrounds/davos_ver.png');
+    this.load.image('davos_midden', 'assets/backgrounds/davos_midden.png');
+    this.load.spritesheet('klaus', 'assets/sprites/klaus.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.image('krekelburger', 'assets/sprites/krekelburger.png');
+    this.load.image('flyer', 'assets/sprites/flyer.png');
+    this.load.image('slagboom', 'assets/sprites/slagboom.png');
+    this.load.image('jet', 'assets/sprites/jet.png');
+    this.load.spritesheet('tiles_ai', 'assets/tiles/ai.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('ai_ver', 'assets/backgrounds/ai_ver.png');
+    this.load.image('ai_midden', 'assets/backgrounds/ai_midden.png');
+    this.load.spritesheet('kletsgpt', 'assets/sprites/kletsgpt.png', { frameWidth: 80, frameHeight: 72 });
+    this.load.image('captcha', 'assets/sprites/captcha.png');
     this.load.spritesheet('props', 'assets/sprites/props.png', { frameWidth: 16, frameHeight: 20 });
     this.load.spritesheet('particles', 'assets/sprites/particles.png', { frameWidth: 6, frameHeight: 6 });
     this.load.spritesheet('tiles_zolder', 'assets/tiles/zolder.png', { frameWidth: 16, frameHeight: 16 });
@@ -114,6 +136,7 @@ export class BootScene extends Phaser.Scene {
       a('attack', [8, 9, 10], sp.wapen === 'klus' || sp.wapen === 'bord' ? 14 : 16, 0);
       a('hurt', [11], 1);
       if (sp.liggen) a('lie', [16, 17], 2);   // VEGAMUTS: lying down in protest
+      if (sp.key !== 'opa') a('klaar', [18, 19], 2);   // end of the level: beer, picnic, tree hug
       a('rage', [12, 13, 14, 15], 14);
       const h = (name, frames, frameRate, repeat = -1) =>
         this.anims.create({ key: `${sp.key}-${name}-h`, frames: this.anims.generateFrameNumbers(sp.spriteHamer, { frames }), frameRate, repeat });
@@ -144,6 +167,12 @@ export class BootScene extends Phaser.Scene {
     this.anims.create({ key: 'jet-spin', frames: this.anims.generateFrameNumbers('jetset', { frames: [2, 3] }), frameRate: 14, repeat: -1 });
     this.anims.create({ key: 'brussel-idle', frames: this.anims.generateFrameNumbers('brussel', { frames: [0, 1] }), frameRate: 2, repeat: -1 });
     this.anims.create({ key: 'brussel-crawl', frames: this.anims.generateFrameNumbers('brussel', { frames: [2, 3] }), frameRate: 5, repeat: -1 });
+    this.anims.create({ key: 'nat-walk-a', frames: this.anims.generateFrameNumbers('naturist', { frames: [0, 1, 2, 3] }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'nat-walk-b', frames: this.anims.generateFrameNumbers('naturist', { frames: [4, 5, 6, 7] }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'hond-walk', frames: this.anims.generateFrameNumbers('hond', { frames: [0, 1, 2, 3] }), frameRate: 10, repeat: -1 });
+    this.anims.create({ key: 'klaus-idle', frames: this.anims.generateFrameNumbers('klaus', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
+    this.anims.create({ key: 'klaus-walk', frames: this.anims.generateFrameNumbers('klaus', { frames: [2, 3] }), frameRate: 6, repeat: -1 });
+    this.anims.create({ key: 'gpt-idle', frames: this.anims.generateFrameNumbers('kletsgpt', { frames: [0, 1] }), frameRate: 2, repeat: -1 });
     this.anims.create({ key: 'regeltje', frames: this.anims.generateFrameNumbers('regeltje', { frames: [0, 1] }), frameRate: 8, repeat: -1 });
     this.anims.create({ key: 'windmolen', frames: this.anims.generateFrameNumbers('windmolen', { frames: [0, 1, 2] }), frameRate: 14, repeat: -1 });
     this.anims.create({ key: 'banwave', frames: this.anims.generateFrameNumbers('banwave', { frames: [0, 1] }), frameRate: 10, repeat: -1 });

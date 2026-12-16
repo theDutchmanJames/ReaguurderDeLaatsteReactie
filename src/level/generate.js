@@ -47,10 +47,11 @@ export function generateLevel(rng, ronde, opts = {}) {
   }
 
   // bosses: [{ startCol, cols, type }] in the order Opa meets them
-  const level = { blocks: [], platforms: [], enemies: [], vijanden: [], muren: [], stacks: [], lego: [], powerups: [], pieces: [], cols: 0, endCol: 0, bosses: [] };
+  const level = { blocks: [], platforms: [], enemies: [], vijanden: [], muren: [], stacks: [], lego: [], powerups: [], naturisten: [], pieces: [], cols: 0, endCol: 0, bosses: [] };
 
   // The moderator: random rounds, random place (between any two pieces, or right before the end)
-  const hasBoss = opts.boss ?? rng.frac() < BOSS.kans;
+  // (never in the naturist forest: that level is a chase)
+  const hasBoss = !opts.chase && (opts.boss ?? rng.frac() < BOSS.kans);
   const bossAt = hasBoss ? 1 + Math.floor(rng.frac() * picked.length) : -1;
   const addArena = (type) => {
     level.bosses.push({ startCol: col, cols: BOSS.arenaCols, type });
@@ -69,6 +70,11 @@ export function generateLevel(rng, ronde, opts = {}) {
         if (ch === 'B') level.blocks.push({ col: x, row: tileRow, frame: 2 });
         if (ch === 'S') level.blocks.push({ col: x, row: tileRow, frame: 3 });
         if (ch === '=') level.platforms.push({ col: x, row: tileRow });
+        // the naturist forest: every enemy spot is a naturist, no paywalls or newspaper stacks
+        if (opts.chase) {
+          if ('kcbof'.includes(ch)) level.naturisten.push({ col: x, row: tileRow });
+          if ('kcbofwn'.includes(ch)) return;
+        }
         if (ch === 'k') level.enemies.push({ col: x, row: tileRow });
         if (ch === 'c') level.vijanden.push({ col: x, row: tileRow, type: 'clickbait' });
         if (ch === 'b') level.vijanden.push({ col: x, row: tileRow, type: 'liveblog' });

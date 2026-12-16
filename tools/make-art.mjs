@@ -67,6 +67,8 @@ export const PALETTE = [
   ['X', '#b9a3dc', 'lila'],
   ['f', '#7d63a8', 'lila donker'],
   ['b', '#f2e6a0', 'droge witte wijn'],
+  ['i', '#4ee6ee', 'gloed cyaan'],
+  ['d', '#173a52', 'datacentrum donker'],
 ];
 const HEX = Object.fromEntries(PALETTE.map(([k, h]) => [k, h]));
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -301,6 +303,94 @@ const OPA_FRAMES = [
     },
   })),
 ];
+
+// End-of-level poses (frames 18-19), drawn without a weapon. The prop (workbench,
+// picnic table, tree) stands in front of the character in the game and hides the legs.
+const pint = (img, x, y, tilt) => {   // a pint of beer with a foam head; tilt = raised to the mouth
+  if (tilt) {
+    img.box(x, y, 8, 6, 'Y', 'K'); img.rect(x + 1, y + 1, 2, 4, 'W'); img.rect(x + 6, y + 2, 1, 2, 'B');
+    img.rect(x - 2, y + 2, 2, 3, 'K'); img.px(x - 1, y + 3, 'W');
+  } else {
+    img.box(x, y, 6, 8, 'Y', 'K'); img.rect(x + 1, y + 1, 4, 2, 'W'); img.rect(x + 2, y + 4, 1, 3, 'B');
+    img.rect(x + 6, y + 3, 2, 3, 'K'); img.px(x + 6, y + 4, 'Y');
+  }
+};
+const KLAAR_FRAMES = {
+  // SNOR drinks a beer behind his workbench
+  snor: [
+    { legs: [[11, 0], [16, 0]], dy: 0, hand: [19, 16], extra: (img) => pint(img, O + 21, 11, true) },
+    { legs: [[11, 0], [16, 0]], dy: 1, hand: [24, 27], extra: (img) => pint(img, O + 22, 20, false) },
+  ],
+  // OMA at the picnic table: a meatball on her fork to her mouth, then resting
+  oma: [
+    { legs: [[11, 0], [16, 0]], dy: 0, hand: [20, 15], extra: (img) => { img.line(O + 21, 14, O + 24, 11, 'l', 1); img.disc(O + 25, 10, 2, 'c'); img.px(O + 24, 9, 'w'); } },
+    { legs: [[11, 0], [16, 0]], dy: 1, hand: [25, 27], extra: (img) => img.line(O + 26, 27, O + 29, 24, 'l', 1) },
+  ],
+  // VEGAMUTS hugs a tree: both arms reaching around the trunk, a heart or two
+  amazone: [
+    { legs: [[12, 0], [17, 0]], dy: 0, hand: [31, 26], hand2: [30, 22], extra: (img) => { img.rect(O + 24, 2, 2, 2, 'P'); img.rect(O + 27, 2, 2, 2, 'P'); img.rect(O + 24, 4, 5, 2, 'P'); img.rect(O + 25, 6, 3, 1, 'P'); img.px(O + 26, 7, 'P'); } },
+    { legs: [[12, 0], [17, 0]], dy: 1, hand: [31, 27], hand2: [30, 23], extra: (img) => { img.rect(O + 27, 0, 2, 2, 'q'); img.rect(O + 30, 0, 2, 2, 'q'); img.rect(O + 27, 2, 5, 2, 'q'); img.rect(O + 28, 4, 3, 1, 'q'); } },
+  ],
+};
+
+// Each character's own CAPS LOCK MODE (frames 12-15) instead of a keyboard:
+// SNOR an angle grinder spraying sparks, VEGAMUTS a megaphone, OMA a pollepel on a frying pan.
+const stoom = (img, i) => {   // steam from the ears, like Opa
+  const puffs = [[[5, 6], [3, 3], [1, 1]], [[6, 5], [4, 2], [2, 0]], [[5, 7], [2, 4], [3, 1]], [[6, 6], [5, 3], [2, 2]]][i];
+  for (const [x, y] of puffs) { img.rect(O + x, y, 2, 2, 'L'); img.px(O + x, y, 'W'); }
+};
+const RAGE_FRAMES = {
+  snor: [0, 1, 2, 3].map((i) => ({
+    legs: [[11, 0], [16, 0]], dy: i % 2, face: 'angry',
+    hand: [24, 25 + (i % 2)], hand2: [30, 24 + (i % 2)],
+    extra: (img) => {
+      stoom(img, i);
+      const y = 22 + (i % 2);
+      img.box(O + 22, y, 12, 5, 'Y', 'K'); img.rect(O + 23, y + 1, 3, 3, 'g');    // yellow grinder body
+      img.box(O + 33, y - 1, 3, 7, 'm', 'K');                                    // gear head
+      img.disc(O + 36, y + 2, 4, 'K'); img.disc(O + 36, y + 2, 3, 'l'); img.px(O + 36, y + 2, 'K');   // the disc
+      img.rect(O + 33, y - 4, 7, 2, 'g');                                        // guard
+      // sparks spraying forward and down
+      // sparks spraying down from the disc (frame is 48 wide: O + 38 is the edge)
+      const sp = [[[34, 28], [36, 31], [38, 29], [35, 35], [37, 38]], [[35, 30], [37, 27], [38, 33], [34, 37], [36, 40]],
+                  [[36, 29], [34, 33], [38, 31], [37, 36], [35, 39]], [[37, 28], [35, 31], [38, 35], [36, 38], [34, 34]]][i];
+      for (const [x, yy] of sp) { img.px(O + x, yy + (i % 2), 'Y'); img.px(O + x - 1, yy - 1 + (i % 2), 'F'); }
+    },
+  })),
+  // VEGAMUTS flings tomato soup out of a can, like activists in a museum
+  amazone: [0, 1, 2, 3].map((i) => ({
+    legs: [[10, 0], [17, 0]], dy: i % 2, face: 'angry',
+    hand: i % 2 ? [29, 19] : [6, 17],
+    extra: (img) => {
+      stoom(img, i);
+      const can = (x, y) => { img.box(x, y, 6, 7, 'M', 'K'); img.rect(x + 1, y + 2, 4, 3, 'W'); img.px(x + 2, y + 3, 'M'); img.rect(x, y, 6, 1, 'l'); };
+      if (i % 2) {
+        can(O + 29, 14);
+        // the soup flies out in an arc
+        const drops = i === 1 ? [[36, 12], [38, 10], [40, 12], [37, 15], [39, 16], [36, 18], [38, 20]] : [[37, 10], [39, 13], [40, 17], [38, 19], [36, 15], [39, 8], [37, 22]];
+        for (const [x, y] of drops) { img.rect(O + x, y, 2, 2, 'M'); img.px(O + x, y, 'F'); }
+        img.rect(O + 35, 13, 2, 2, 'F');
+      } else {
+        can(O + 1, 10);   // winding up, arm back
+        for (const [x, y] of i === 0 ? [[2, 8], [5, 7]] : [[3, 7], [1, 9]]) img.px(O + x, y, 'M');   // a drip
+      }
+    },
+  })),
+  oma: [0, 1, 2, 3].map((i) => ({
+    legs: [[11, 0], [16, 0]], dy: i % 2, face: 'angry',
+    hand2: [27, 25], hand: i % 2 ? [26, 19] : [22, 10],
+    extra: (img) => {
+      stoom(img, i);
+      // frying pan held out in front
+      img.rect(O + 27, 25, 4, 2, 'K'); img.rect(O + 28, 25, 3, 1, 'x');
+      img.box(O + 31, 22, 12, 6, 'g', 'K'); img.rect(O + 32, 23, 10, 1, 'm');
+      // the pollepel coming down on it
+      if (i % 2) { img.line(O + 26, 19, O + 34, 22, 'w', 2); img.disc(O + 35, 21, 2, 'y');
+        for (const [x, y] of [[37, 17], [40, 16], [43, 18], [36, 15]]) img.px(O + x, y, 'Y'); }   // KLANG!
+      else { img.line(O + 22, 10, O + 28, 4, 'w', 2); img.disc(O + 29, 3, 2, 'y'); }
+    },
+  })),
+};
 
 // Pink banhammer: handle from the hand, big head at the far end of the weapon line.
 function drawHammer(img, hand, [ax, ay], [bx, by]) {
@@ -722,11 +812,12 @@ function drawProtestLiggen(raise) {
 }
 
 function makeAmazone() {
-  const sheet = new Img(48 * (OPA_FRAMES.length + 2), 48);
+  const sheet = new Img(48 * (OPA_FRAMES.length + 4), 48);
+  KLAAR_FRAMES.amazone.forEach((f, i) => sheet.blit(drawOpaFrame(f, 'geen', AMAZONE), 48 * (18 + i), 0));
   sheet.blit(drawProtestLiggen(0), 48 * 16, 0);
   sheet.blit(drawProtestLiggen(2), 48 * 17, 0);
-  // the protest sign in all poses; CAPS LOCK frames (12-15) keep a plain keyboard for typing
-  OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f, i >= 12 ? 'keyboard' : 'bord', AMAZONE), i * 48, 0));
+  // the protest sign in all poses; CAPS LOCK frames (12-15): her megaphone
+  OPA_FRAMES.forEach((f, i) => sheet.blit(i >= 12 ? drawOpaFrame(RAGE_FRAMES.amazone[i - 12], 'geen', AMAZONE) : drawOpaFrame(f, 'bord', AMAZONE), i * 48, 0));
   sheet.save('sprites/amazone.png');
   const hammer = new Img(48 * 12, 48);
   OPA_FRAMES.slice(0, 12).forEach((f, i) => hammer.blit(drawOpaFrame(f, 'hammer', AMAZONE), i * 48, 0));
@@ -734,9 +825,10 @@ function makeAmazone() {
 }
 
 function makeOma() {
-  const sheet = new Img(48 * OPA_FRAMES.length, 48);
-  // the spoon in all poses; CAPS LOCK frames (12-15) keep a plain keyboard for typing
-  OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f, i >= 12 ? 'keyboard' : 'pollepel', OMA), i * 48, 0));
+  const sheet = new Img(48 * (OPA_FRAMES.length + 4), 48);
+  KLAAR_FRAMES.oma.forEach((f, i) => sheet.blit(drawOpaFrame(f, 'geen', OMA), 48 * (18 + i), 0));
+  // the spoon in all poses; CAPS LOCK frames (12-15): pollepel on a frying pan
+  OPA_FRAMES.forEach((f, i) => sheet.blit(i >= 12 ? drawOpaFrame(RAGE_FRAMES.oma[i - 12], 'geen', OMA) : drawOpaFrame(f, 'pollepel', OMA), i * 48, 0));
   sheet.save('sprites/oma.png');
   const hammer = new Img(48 * 12, 48);
   OPA_FRAMES.slice(0, 12).forEach((f, i) => hammer.blit(drawOpaFrame(f, 'hammer', OMA), i * 48, 0));
@@ -744,9 +836,10 @@ function makeOma() {
 }
 
 function makeSnor() {
-  const sheet = new Img(48 * OPA_FRAMES.length, 48);
-  // the klustoetsenbord in all poses; CAPS LOCK frames (12-15) keep a plain keyboard for typing
-  OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f, i >= 12 ? 'keyboard' : 'klus', SNOR), i * 48, 0));
+  const sheet = new Img(48 * (OPA_FRAMES.length + 4), 48);
+  KLAAR_FRAMES.snor.forEach((f, i) => sheet.blit(drawOpaFrame(f, 'geen', SNOR), 48 * (18 + i), 0));
+  // the klustoetsenbord in all poses; CAPS LOCK frames (12-15): angle grinder
+  OPA_FRAMES.forEach((f, i) => sheet.blit(i >= 12 ? drawOpaFrame(RAGE_FRAMES.snor[i - 12], 'geen', SNOR) : drawOpaFrame(f, 'klus', SNOR), i * 48, 0));
   sheet.save('sprites/snor.png');
   const hammer = new Img(48 * 12, 48);
   OPA_FRAMES.slice(0, 12).forEach((f, i) => hammer.blit(drawOpaFrame(f, 'hammer', SNOR), i * 48, 0));
@@ -808,7 +901,7 @@ function drawPaper(img, x, y, w, masthead) {
   } else img.rect(x + 2, y + 2, w - 4, 1, 'l');
 }
 function makeProps() {
-  const p = new Img(112, 20);
+  const p = new Img(160, 20);
   // 0 stack
   drawPaper(p, 1, 16, 14, false);
   drawPaper(p, 2, 13, 13, false);
@@ -854,6 +947,17 @@ function makeProps() {
   p.px(48 + 8, 8, 'w');
   p.px(48 + 6, 12, 'y'); p.px(48 + 9, 15, 'y'); p.px(48 + 6, 18, 'c');
   p.px(48 + 2, 6, 'K'); p.px(48 + 13, 4, 'K'); p.px(48 + 1, 5, 'l'); p.px(48 + 14, 3, 'l');
+  // 7 stinging nettles (the forest's LEGO)
+  for (const [x, h] of [[3, 9], [6, 13], [9, 10], [12, 12]]) {
+    p.rect(112 + x, 20 - h, 1, h, 'I');
+    for (let y = 20 - h + 1; y < 19; y += 3) { p.px(112 + x - 1, y, 'V'); p.px(112 + x + 1, y + 1, 'V'); p.px(112 + x - 2, y - 1, 'J'); }
+  }
+  // 8 ice patch (Davos' LEGO)
+  p.rect(128 + 1, 17, 14, 3, 'A'); p.rect(128 + 3, 16, 10, 1, 'A'); p.rect(128 + 4, 17, 5, 1, 'W'); p.px(128 + 11, 18, 'W'); p.rect(128 + 1, 19, 14, 1, 'a');
+  // 9 tangle of cables with a plug (the data centre's LEGO)
+  p.line(144 + 1, 19, 144 + 8, 13, 'K', 1); p.line(144 + 8, 13, 144 + 14, 19, 'K', 1); p.line(144 + 3, 15, 144 + 13, 17, 'i', 1);
+  p.line(144 + 2, 18, 144 + 10, 15, 'P', 1); p.line(144 + 5, 19, 144 + 12, 14, 'g', 1);
+  p.box(144 + 11, 11, 4, 4, 'l'); p.px(144 + 12, 10, 'Y'); p.px(144 + 14, 10, 'Y');
   p.save('sprites/props.png');
 }
 
@@ -929,6 +1033,51 @@ function makeBreaking() {
 }
 
 // THE GOAL: Opa's old computer on a desk, with the comment page on screen. 48x48.
+// SNOR's workbench (56x30): vice, tools, a crate of beer next to it. Stands in front of him.
+function makeWerkbank() {
+  const img = new Img(56, 30);
+  img.rect(0, 8, 46, 5, 'K'); img.rect(1, 9, 44, 3, 'y'); img.rect(1, 9, 44, 1, 'B');
+  img.rect(3, 13, 4, 17, 'x'); img.rect(39, 13, 4, 17, 'x');
+  img.box(6, 13, 34, 15, 'w', 'x');                                                             // front panel with drawers
+  img.box(9, 15, 13, 5, 'y', 'x'); img.box(24, 15, 13, 5, 'y', 'x'); img.rect(14, 17, 3, 1, 'K'); img.rect(29, 17, 3, 1, 'K');
+  img.box(9, 21, 28, 5, 'y', 'x'); img.rect(21, 23, 4, 1, 'K');
+  img.box(4, 3, 9, 6, 'g'); img.rect(5, 1, 7, 2, 'm'); img.rect(13, 5, 4, 1, 'm');           // vice
+  img.line(20, 7, 30, 5, 'x', 2); img.box(29, 2, 5, 5, 'm');                                    // hammer
+  img.rect(36, 6, 8, 2, 'l'); for (let x = 36; x < 44; x += 2) img.px(x, 8, 'l');               // saw
+  img.box(46, 16, 10, 14, 'M', 'K'); img.rect(47, 17, 8, 2, 'u');                               // crate of beer
+  for (const x of [47, 50, 53]) { img.rect(x, 12, 2, 4, 'x'); img.px(x, 11, 'Y'); }
+  img.save('sprites/werkbank.png');
+}
+
+// OMA's picnic table (64x30): checked tablecloth, meatballs, bread, cheese and a bottle of white wine.
+function makePicknick() {
+  const img = new Img(64, 30);
+  img.rect(2, 10, 60, 4, 'K');
+  for (let x = 3; x < 61; x++) for (let y = 11; y < 13; y++) img.px(x, y, (Math.floor(x / 3) + y) % 2 ? 'M' : 'W');
+  // the tablecloth hangs down at the front (and hides her legs)
+  for (let x = 3; x < 61; x++) for (let y = 13; y < 29; y++) img.px(x, y, (Math.floor(x / 3) + Math.floor(y / 2)) % 2 ? 'M' : 'W');
+  img.rect(2, 13, 1, 16, 'K'); img.rect(61, 13, 1, 16, 'K');
+  for (let x = 3; x < 61; x += 3) img.px(x, 29, 'M');
+  img.box(6, 7, 14, 4, 'W'); for (const x of [9, 12, 15]) img.disc(x, 6, 2, 'c');              // plate of meatballs
+  img.box(22, 6, 10, 5, 'B'); img.rect(23, 6, 8, 1, 'y');                                       // bread
+  img.box(34, 7, 7, 4, 'Y'); img.px(36, 8, 'B'); img.px(39, 9, 'B');                             // cheese
+  img.box(46, 0, 5, 11, 'b', 'K'); img.rect(47, 0, 3, 2, 'O'); img.rect(47, 5, 3, 3, 'W');       // dry white wine
+  img.rect(53, 6, 3, 1, 'l'); img.rect(54, 7, 1, 3, 'l'); img.rect(53, 10, 3, 1, 'l');          // an empty glass
+  img.save('sprites/picknick.png');
+}
+
+// VEGAMUTS' tree (40x112): a big trunk she wraps her arms around, crown at the top.
+function makeKnuffelboom() {
+  const img = new Img(40, 112);
+  img.rect(10, 40, 18, 72, 'K'); img.rect(11, 40, 16, 72, 'w');
+  img.rect(11, 40, 4, 72, 'y'); img.rect(23, 40, 3, 72, 'x');
+  for (let y = 46; y < 108; y += 7) img.rect(13 + (y % 3) * 3, y, 4, 1, 'x');
+  img.rect(8, 108, 22, 4, 'x');
+  for (const [x, y, r] of [[20, 22, 18], [8, 34, 10], [32, 32, 9], [20, 8, 11]]) { img.disc(x, y, r, 'o'); img.disc(x - 2, y - 2, r - 3, 'O'); }
+  img.px(14, 18, 'J'); img.px(24, 12, 'J'); img.px(28, 28, 'J');
+  img.save('sprites/knuffelboom.png');
+}
+
 function makeComputer() {
   const img = new Img(48, 48);
   // desk
@@ -2375,6 +2524,446 @@ function makePaletteFiles() {
 }
 
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// THEME 6: HET NATURISTENBOS (chase level: no boss, escape the forest)
+// ---------------------------------------------------------------------------
+function makeBosTiles() {
+  const t = new Img(80, 16);
+  // 0 forest floor: moss on top, dark soil with leaves
+  t.rect(0, 0, 16, 16, 'x');
+  t.rect(0, 0, 16, 3, 'I'); t.rect(0, 0, 16, 1, 'V');
+  for (const [x, y] of [[2, 3], [7, 3], [12, 3], [4, 4]]) t.px(x, y, 'o');
+  for (const [x, y] of [[3, 8], [10, 6], [13, 11], [6, 13]]) t.px(x, y, 'w');
+  t.px(9, 10, 'C'); t.px(1, 12, 'C'); t.px(14, 5, 'y');
+  // 1 soil with roots
+  t.rect(16, 0, 16, 16, 'x');
+  t.line(16 + 2, 0, 16 + 6, 9, 'c', 1); t.line(16 + 6, 9, 16 + 4, 15, 'c', 1); t.line(16 + 12, 2, 16 + 13, 12, 'c', 1);
+  t.px(16 + 9, 5, 'w'); t.px(16 + 1, 11, 'w');
+  // 2 tree stump
+  t.box(32, 2, 16, 14, 'w', 'K');
+  t.rect(33, 3, 14, 3, 'y'); t.rect(36, 4, 8, 1, 'B'); t.px(40, 4, 'c');
+  for (let y = 7; y < 15; y += 2) t.rect(33 + (y % 4), y, 2, 1, 'x');
+  t.px(45, 9, 'x'); t.px(34, 12, 'V'); t.px(46, 13, 'V');
+  // 3 mossy rock
+  t.box(48, 1, 16, 15, 'm', 'K');
+  t.rect(49, 2, 14, 3, 'V'); t.rect(50, 2, 6, 1, 'J'); t.px(49, 5, 'V'); t.px(60, 5, 'V');
+  t.rect(52, 8, 4, 1, 'l'); t.rect(57, 11, 3, 1, 'g'); t.px(51, 13, 'g');
+  // 4 branch (one-way platform)
+  t.rect(64, 1, 16, 5, 'K'); t.rect(64, 2, 16, 3, 'w'); t.rect(64, 2, 16, 1, 'y');
+  t.px(67, 3, 'x'); t.px(74, 3, 'x');
+  t.rect(70, 0, 3, 1, 'V'); t.px(76, 0, 'J'); t.rect(66, 6, 2, 2, 'V');
+  t.save('tiles/bos.png');
+}
+
+function drawBoom(b, x, trunkW, top, bottom, kroon) {
+  b.rect(x, top, trunkW, bottom - top, 'x');
+  b.rect(x + 1, top, Math.max(1, trunkW - 3), bottom - top, 'w');
+  for (let y = top + 6; y < bottom; y += 9) b.rect(x + 1 + (y % 3), y, 2, 1, 'x');
+  for (const [dx, dy, r] of kroon) { b.disc(x + trunkW / 2 + dx, top + dy, r, 'k'); b.disc(x + trunkW / 2 + dx - 2, top + dy - 2, r - 3, 'o'); }
+}
+
+function makeBosFar() {
+  const b = new Img(480, 270);
+  // night sky, moon and stars
+  for (let y = 0; y < 270; y++) b.rect(0, y, 480, 1, y < 90 ? 'N' : 'n');
+  for (let i = 0; i < 70; i++) b.px((i * 97) % 480, (i * 41) % 110, i % 5 ? 'L' : 'Y');
+  b.disc(380, 50, 18, 'Y'); b.disc(388, 44, 15, 'N');               // crescent moon
+  // distant trees: dark silhouettes
+  for (let x = -10; x < 490; x += 34) {
+    const h = 90 + ((x * 7) % 40);
+    b.rect(x + 12, 230 - h, 6, h, 'k');
+    b.disc(x + 15, 230 - h, 22, 'D'); b.disc(x + 4, 240 - h, 16, 'D'); b.disc(x + 26, 238 - h, 16, 'D');
+  }
+  // moonbeams through the trees
+  for (const x of [330, 400]) for (let y = 70; y < 230; y++) if ((y + x) % 4 === 0) b.px(x - (y - 70) / 3, y, 'g');
+  // fireflies
+  for (let i = 0; i < 26; i++) b.px((i * 137) % 480, 150 + ((i * 53) % 80), 'Y');
+  b.rect(0, 230, 480, 40, 'k');
+  b.save('backgrounds/bos_ver.png');
+}
+
+function makeBosMid() {
+  const b = new Img(480, 270);
+  drawBoom(b, 20, 14, 60, 240, [[0, 0, 26], [-18, 14, 18], [18, 12, 20]]);
+  drawBoom(b, 300, 12, 80, 240, [[0, 0, 24], [16, 14, 16], [-16, 10, 16]]);
+  drawBoom(b, 430, 10, 100, 240, [[0, 0, 20], [-12, 10, 14]]);
+  // ferns
+  for (const x of [70, 150, 250, 360]) for (let i = -3; i <= 3; i++) b.line(x, 240, x + i * 7, 222 + Math.abs(i) * 3, i % 2 ? 'I' : 'o', 2);
+  // the sign: NATURISTEN TERREIN
+  b.rect(160, 170, 4, 70, 'x'); b.rect(222, 170, 4, 70, 'x');
+  b.box(150, 160, 86, 30, 'y', 'x');
+  b.textCentered('NATURISTEN', 193, 165, 'x');
+  b.textCentered('TERREIN', 193, 177, 'x');
+  b.rect(192, 150, 2, 10, 'K'); b.box(189, 144, 8, 7, 'Y'); b.px(192, 147, 'W');
+  // a bench with a neat pile of clothes and sandals next to it
+  b.rect(330, 222, 50, 4, 'w'); b.rect(330, 222, 50, 1, 'y'); b.rect(333, 226, 3, 14, 'x'); b.rect(374, 226, 3, 14, 'x');
+  b.box(340, 216, 14, 6, 'a'); b.box(342, 212, 10, 4, 'M'); b.rect(357, 219, 10, 3, 'T');
+  b.rect(386, 236, 5, 2, 'x'); b.rect(393, 236, 5, 2, 'x');
+  b.save('backgrounds/bos_midden.png');
+}
+
+// Naturist (24x32, faces LEFT). v 0: straw hat + grey beard, v 1: bald with glasses and a belly.
+// Censored by a fig leaf, of course. Frames: 0-3 walk (v0), 4-7 walk (v1), 8 flee (v0), 9 flee (v1).
+function drawNaturist(img, ox, { v = 0, step = 0, flee = false }) {
+  const belly = v === 1 ? 1 : 0;
+  // legs, white socks, sandals
+  const legs = [[8, step % 2 ? 1 : 0], [13, step % 2 ? 0 : 1]];
+  for (const [lx, lift] of legs) {
+    const sx = lx + (step === 1 ? -1 : step === 3 ? 1 : 0) * (lx === 8 ? 1 : -1);
+    img.rect(ox + sx, 22, 3, 5 - lift, 'S'); img.px(ox + sx + 2, 23, 's');
+    img.rect(ox + sx, 27 - lift, 3, 2, 'L');
+    img.rect(ox + sx - 1, 29 - lift, 4, 2, 'x');
+  }
+  // body
+  img.box(ox + 6 - belly, 12, 12 + belly * 2, 11, 'S');
+  img.rect(ox + 15 + belly, 13, 2, 9, 's');
+  if (belly) { img.rect(ox + 6, 17, 1, 4, 's'); img.px(ox + 10, 18, 'z'); }
+  img.px(ox + 9, 14, 'z'); img.px(ox + 11, 15, 'z');
+  // the fig leaf
+  img.rect(ox + 9, 20, 6, 3, 'V'); img.rect(ox + 10, 23, 4, 1, 'V'); img.px(ox + 9, 20, 'I'); img.px(ox + 14, 20, 'I'); img.px(ox + 12, 19, 'I');
+  // head
+  img.box(ox + 7, 3, 10, 10, flee ? 'F' : 'S');
+  img.rect(ox + 15, 4, 1, 8, 's');
+  if (v === 0) {
+    img.rect(ox + 7, 10, 8, 3, 'l'); img.px(ox + 7, 9, 'l');          // grey beard
+    img.rect(ox + 4, 2, 15, 2, 'B'); img.rect(ox + 7, 0, 9, 2, 'B'); img.rect(ox + 7, 1, 9, 1, 'r');   // straw hat
+  } else {
+    img.px(ox + 13, 4, 'W'); img.px(ox + 12, 5, 'W');                  // shiny bald head
+    img.rect(ox + 15, 6, 2, 3, 'l');                                    // grey fringe at the back
+    img.rect(ox + 7, 6, 8, 1, 'K'); img.box(ox + 7, 6, 3, 3, 'A'); img.box(ox + 11, 6, 3, 3, 'A');
+  }
+  if (flee) {
+    img.px(ox + 8, 7, 'K'); img.px(ox + 11, 7, 'K');
+    img.rect(ox + 9, 10, 2, 2, 'K');                                    // "oei!"
+    img.px(ox + 18, 4, 'A'); img.px(ox + 19, 6, 'A');                  // sweat
+    img.rect(ox + 7, 19, 10, 3, 'S'); img.rect(ox + 7, 19, 10, 1, 's');   // both hands in front
+  } else {
+    if (v === 0) { img.px(ox + 8, 7, 'K'); img.px(ox + 11, 7, 'K'); }
+    img.rect(ox + 8, v === 0 ? 9 : 10, 4, 1, 'z');                      // friendly smile
+    // waving arm
+    const up = step % 2 === 0;
+    img.line(ox + 7, 14, ox + 2, up ? 7 : 10, 'K', 3); img.line(ox + 7, 14, ox + 2, up ? 7 : 10, 'S', 1);
+    img.rect(ox + 1, up ? 5 : 8, 3, 3, 'S');
+    img.rect(ox + 17 + belly, 13, 2, 7, 's');
+  }
+}
+
+function makeNaturist() {
+  const frames = [
+    ...[0, 1, 2, 3].map((step) => ({ v: 0, step })),
+    ...[0, 1, 2, 3].map((step) => ({ v: 1, step })),
+    { v: 0, flee: true }, { v: 1, flee: true },
+  ];
+  const img = new Img(24 * frames.length, 32);
+  frames.forEach((f, i) => drawNaturist(img, i * 24, f));
+  img.save('sprites/naturist.png');
+}
+
+// Opa's dog: a dachshund (24x14, faces RIGHT). Frames 0-3 trotting, 4 sitting.
+function makeHond() {
+  const img = new Img(24 * 5, 14);
+  for (let f = 0; f < 5; f++) {
+    const ox = f * 24, sit = f === 4;
+    if (sit) {
+      img.box(ox + 7, 4, 10, 9, 'C'); img.rect(ox + 8, 12, 9, 2, 'c');
+      img.box(ox + 13, 0, 8, 7, 'C'); img.rect(ox + 14, 1, 2, 5, 'c'); img.px(ox + 20, 3, 'K'); img.px(ox + 17, 2, 'K');
+      img.rect(ox + 13, 6, 1, 3, 'P'); img.line(ox + 7, 10, ox + 3, 12, 'C', 1);
+      continue;
+    }
+    const bob = f % 2;
+    img.box(ox + 3, 5 + bob, 15, 6, 'C'); img.rect(ox + 4, 9 + bob, 13, 1, 'c');
+    img.box(ox + 16, 2 + bob, 7, 6, 'C'); img.rect(ox + 17, 3 + bob, 2, 5, 'c');
+    img.px(ox + 22, 5 + bob, 'K'); img.px(ox + 19, 4 + bob, 'K');
+    img.rect(ox + 15, 5 + bob, 1, 4, 'P');                           // pink collar
+    img.line(ox + 3, 6 + bob, ox + 0, 3 + (f % 2 ? 1 : 0) + bob, 'C', 1);   // wagging tail
+    for (const [lx, ph] of [[5, 0], [8, 1], [13, 0], [16, 1]]) img.rect(ox + lx, 11 + bob, 2, (f + ph) % 2 ? 2 : 3 - bob, 'c');
+  }
+  img.save('sprites/hond.png');
+}
+
+// The exit of the forest: a signpost with a shirt on it ("clothes compulsory").
+function makeUitgang() {
+  const img = new Img(40, 48);
+  img.rect(8, 10, 4, 38, 'x'); img.rect(28, 10, 4, 38, 'x');
+  img.box(2, 6, 36, 22, 'y', 'x');
+  // pink T-shirt
+  img.rect(14, 11, 12, 12, 'P'); img.rect(10, 11, 4, 5, 'P'); img.rect(26, 11, 4, 5, 'P');
+  img.rect(18, 11, 4, 2, 'y'); img.rect(14, 22, 12, 1, 'p');
+  img.save('sprites/uitgang.png');
+}
+
+// ---------------------------------------------------------------------------
+// THEME 7: DAVOS (boss: Klaus van Davos)
+// ---------------------------------------------------------------------------
+function makeDavosTiles() {
+  const t = new Img(80, 16);
+  // 0 snow on frozen ground
+  t.rect(0, 0, 16, 16, 'm');
+  t.rect(0, 0, 16, 5, 'W'); t.rect(0, 5, 16, 1, 'A'); t.px(3, 6, 'W'); t.px(11, 6, 'W'); t.px(7, 5, 'W');
+  t.px(4, 10, 'g'); t.px(12, 13, 'g'); t.px(9, 9, 'l');
+  // 1 frozen soil
+  t.rect(16, 0, 16, 16, 'g'); t.px(16 + 3, 4, 'm'); t.px(16 + 11, 9, 'm'); t.px(16 + 6, 13, 'D'); t.px(16 + 13, 2, 'D');
+  // 2 wooden crate with snow on top
+  t.box(32, 2, 16, 14, 'w', 'x'); t.line(33, 3, 46, 14, 'x', 1); t.line(46, 3, 33, 14, 'x', 1);
+  t.rect(32, 0, 16, 3, 'W'); t.px(34, 3, 'W'); t.px(43, 3, 'W');
+  // 3 block of ice
+  t.box(48, 0, 16, 16, 'A', 'a'); t.rect(50, 2, 5, 1, 'W'); t.rect(50, 3, 1, 4, 'W'); t.rect(58, 10, 4, 1, 'a');
+  // 4 chalet balcony (one-way platform)
+  t.rect(64, 0, 16, 3, 'W'); t.rect(64, 3, 16, 3, 'w'); t.rect(64, 6, 16, 1, 'x');
+  for (let x = 65; x < 80; x += 4) t.rect(x, 7, 2, 6, 'w');
+  t.save('tiles/davos.png');
+}
+
+function makeDavosFar() {
+  const b = new Img(480, 270);
+  for (let y = 0; y < 270; y++) b.rect(0, y, 480, 1, y < 70 ? 'a' : 'A');
+  // the Alps
+  for (const [cx, h, w] of [[60, 150, 130], [190, 190, 160], [330, 160, 140], [450, 140, 120]]) {
+    for (let y = 0; y < h; y++) {
+      const half = (y / h) * w;
+      const snow = y < h * 0.28 + ((y * 7) % 5);
+      b.rect(cx - half, 230 - h + y, half, 1, snow ? 'W' : 'l');      // sunny side
+      b.rect(cx, 230 - h + y, half, 1, snow ? 'L' : 'm');             // shadow side
+    }
+  }
+  // cable car
+  b.line(0, 70, 480, 120, 'K', 1);
+  b.rect(300, 95, 1, 8, 'K'); b.box(294, 103, 14, 10, 'M'); b.rect(296, 105, 4, 3, 'A'); b.rect(302, 105, 4, 3, 'A');
+  b.rect(0, 230, 480, 40, 'W');
+  b.save('backgrounds/davos_ver.png');
+}
+
+function drawJet(b, x, y, flip = false) {
+  const X = (dx) => (flip ? x + 63 - dx : x + dx);
+  for (let dx = 4; dx < 58; dx++) { b.px(X(dx), y + 10, 'K'); b.px(X(dx), y + 18, 'K'); for (let dy = 11; dy < 18; dy++) b.px(X(dx), y + dy, 'W'); }
+  for (let dx = 6; dx < 56; dx++) b.px(X(dx), y + 15, 'P');
+  for (let dx = 14; dx < 46; dx += 5) b.px(X(dx), y + 12, 'n');
+  for (let k = 0; k < 4; k++) { b.px(X(1 + k), y + 13 + Math.floor(k / 2), 'W'); b.px(X(k), y + 14, 'K'); }
+  for (let dy = 0; dy < 10; dy++) for (let dx = 52 + Math.floor(dy / 2); dx < 60; dx++) b.px(X(dx), y + dy, dy === 0 ? 'K' : 'W');
+  for (let dx = 52; dx < 60; dx++) b.px(X(dx), y + 3, 'P');
+  for (let dx = 24; dx < 40; dx++) b.px(X(dx), y + 19 + Math.floor((dx - 24) / 6), 'l');
+}
+
+function makeDavosMid() {
+  const b = new Img(480, 270);
+  // chalets
+  for (const [x, w] of [[10, 90], [330, 110]]) {
+    b.box(x, 160, w, 80, 'w', 'x');
+    for (let y = 168; y < 240; y += 8) b.rect(x + 1, y, w - 2, 1, 'x');
+    b.rect(x + 14, 180, 16, 14, 'Y'); b.rect(x + w - 30, 180, 16, 14, 'Y'); b.rect(x + 21, 180, 1, 14, 'x'); b.rect(x + w - 23, 180, 1, 14, 'x');
+    b.box(x + w / 2 - 8, 206, 16, 34, 'x');
+    for (let k = 0; k < 30; k++) b.rect(x - 8 + k * (w + 16) / 60, 160 - k, w + 16 - k * (w + 16) / 30, 1, k < 6 ? 'W' : 'x');
+  }
+  // banner
+  b.box(130, 150, 120, 30, 'W', 'K'); b.rect(131, 151, 118, 8, 'n');
+  b.textCentered('DAVOS 2027', 190, 151, 'W'); b.textCentered('WERELD FORUM', 190, 165, 'n');
+  b.rect(140, 180, 2, 60, 'm'); b.rect(238, 180, 2, 60, 'm');
+  // private jet on the runway
+  drawJet(b, 250, 200);
+  b.rect(240, 228, 90, 2, 'g');
+  // snowy fir trees
+  for (const x of [110, 270, 455]) for (let k = 0; k < 40; k++) b.rect(x - k / 2.5, 200 + k, k / 1.25 + 1, 1, k % 9 < 2 ? 'W' : 'o');
+  b.save('backgrounds/davos_midden.png');
+}
+
+// Klaus van Davos (64x64, faces LEFT): a smug bald professor in a grey suit,
+// stroking a white cat like a film villain (a parody, not a real person).
+// Frames: 0-1 idle with cat, 2-3 walk, 4 throw, 5 arm raised (commanding), 6 hurt.
+function drawKlaus(img, ox, { bob = 0, step = -1, arm = 'cat', hurt = false }) {
+  const y0 = bob;
+  // legs
+  const s = step < 0 ? 0 : step ? 2 : -2;
+  img.rect(ox + 25 + s, y0 + 42, 6, 16, 'G'); img.rect(ox + 33 - s, y0 + 42, 6, 16, 'G');
+  img.rect(ox + 22 + s, y0 + 56, 10, 4, 'K'); img.rect(ox + 33 - s, y0 + 56, 9, 4, 'K');
+  // suit, shirt, tie
+  img.box(ox + 20, y0 + 20, 24, 24, 'G');
+  img.rect(ox + 29, y0 + 21, 6, 13, 'W'); img.rect(ox + 31, y0 + 22, 2, 11, 'n');
+  img.line(ox + 28, y0 + 21, ox + 26, y0 + 30, 'D', 1); img.line(ox + 36, y0 + 21, ox + 38, y0 + 30, 'D', 1);
+  img.rect(ox + 38, y0 + 26, 3, 2, 'n');
+  // head: bald, grey fringe, round glasses, smug smile
+  const hx = ox + 22, hy = y0 + 2;
+  img.box(hx, hy + 2, 17, 18, hurt ? 'W' : 'S');
+  img.rect(hx + 12, hy + 4, 4, 14, hurt ? 'L' : 's');
+  img.rect(hx + 13, hy + 7, 4, 7, 'l'); img.px(hx + 4, hy + 3, 'W'); img.px(hx + 5, hy + 4, 'W');
+  img.box(hx, hy + 8, 6, 5, hurt ? 'W' : 'A'); img.box(hx + 6, hy + 8, 6, 5, hurt ? 'W' : 'A'); img.px(hx + 6, hy + 10, 'K');
+  if (hurt) { img.px(hx + 2, hy + 10, 'K'); img.px(hx + 8, hy + 10, 'K'); img.rect(hx + 2, hy + 15, 5, 3, 'K'); }
+  else { img.px(hx + 2, hy + 10, 'K'); img.px(hx + 8, hy + 10, 'K'); img.rect(hx + 2, hy + 16, 7, 1, 'K'); img.px(hx + 8, hy + 15, 'K'); }
+  // arms
+  if (arm === 'cat') {
+    // white cat in his arms
+    img.box(ox + 10, y0 + 26, 16, 10, 'W'); img.rect(ox + 11, y0 + 33, 14, 2, 'l');
+    img.box(ox + 7, y0 + 21, 9, 8, 'W'); img.px(ox + 8, y0 + 20, 'K'); img.px(ox + 14, y0 + 20, 'K'); img.px(ox + 8, y0 + 21, 'W'); img.px(ox + 14, y0 + 21, 'W');
+    img.px(ox + 9, y0 + 24, 'Y'); img.px(ox + 13, y0 + 24, 'Y'); img.px(ox + 11, y0 + 26, 'q');
+    img.line(ox + 25, y0 + 34, ox + 30, y0 + 38, 'W', 2);
+    img.rect(ox + 18, y0 + 27, 5, 3, 'S');
+  } else if (arm === 'throw') {
+    img.line(ox + 24, y0 + 25, ox + 10, y0 + 20, 'G', 4); img.rect(ox + 6, y0 + 17, 5, 5, 'S');
+    img.box(ox + 2, y0 + 12, 10, 7, 'B'); img.rect(ox + 3, y0 + 15, 8, 1, 'x'); img.line(ox + 2, y0 + 15, ox - 1, y0 + 11, 'V', 1);
+  } else if (arm === 'up') {
+    img.line(ox + 24, y0 + 24, ox + 14, y0 + 6, 'G', 4); img.rect(ox + 12, y0 + 2, 4, 5, 'S'); img.rect(ox + 13, y0 + 0, 2, 3, 'S');
+  } else {
+    img.line(ox + 24, y0 + 25, ox + 18, y0 + 38, 'G', 4); img.rect(ox + 16, y0 + 37, 4, 4, 'S');
+  }
+}
+
+function makeKlaus() {
+  const frames = [
+    { bob: 0 }, { bob: 1 },
+    { step: 0, arm: 'rest' }, { step: 1, arm: 'rest', bob: 1 },
+    { arm: 'throw' }, { arm: 'up' },
+    { hurt: true, arm: 'up' },
+  ];
+  const img = new Img(64 * frames.length, 64);
+  frames.forEach((f, i) => drawKlaus(img, i * 64, f));
+  img.save('sprites/klaus.png');
+
+  // cricket burger (12x10)
+  const kb = new Img(12, 10);
+  kb.rect(1, 0, 10, 3, 'B'); kb.rect(2, 0, 8, 1, 'y'); kb.px(4, 1, 'W'); kb.px(7, 1, 'W');
+  kb.rect(0, 3, 12, 1, 'V'); kb.rect(1, 4, 10, 2, 'x');
+  kb.rect(1, 6, 10, 3, 'B'); kb.rect(2, 8, 8, 1, 'y');
+  kb.line(10, 4, 12, 1, 'x', 1); kb.line(1, 5, -1, 2, 'x', 1);
+  kb.save('sprites/krekelburger.png');
+
+  // flyer from the private jet (12x10)
+  const fl = new Img(12, 10);
+  fl.box(0, 0, 12, 10, 'W'); fl.rect(1, 1, 10, 2, 'n'); fl.rect(2, 4, 8, 1, 'm'); fl.rect(2, 6, 6, 1, 'm'); fl.px(9, 7, 'P');
+  fl.save('sprites/flyer.png');
+
+  // boom barrier (40x22): post on the left, red-and-white bar, a QR sign hanging under it
+  const sb = new Img(40, 22);
+  sb.box(0, 0, 6, 22, 'l'); sb.rect(0, 19, 8, 3, 'g');
+  for (let x = 5; x < 40; x++) { sb.px(x, 5, 'K'); sb.px(x, 10, 'K'); for (let y = 6; y < 10; y++) sb.px(x, y, Math.floor(x / 5) % 2 ? 'M' : 'W'); }
+  sb.rect(39, 5, 1, 6, 'K');
+  sb.box(18, 10, 12, 11, 'W');
+  for (const [x, y] of [[20, 12], [21, 12], [20, 13], [26, 12], [27, 12], [27, 13], [20, 18], [21, 18], [20, 17], [23, 15], [24, 16], [26, 17], [27, 18]]) sb.px(x, y, 'K');
+  sb.save('sprites/slagboom.png');
+
+  // the private jet that flies over (64x24, faces LEFT)
+  const jet = new Img(64, 24);
+  drawJet(jet, 0, 2);
+  jet.save('sprites/jet.png');
+}
+
+// ---------------------------------------------------------------------------
+// THEME 8: HET DATACENTRUM (final boss: KLETS-GPT)
+// ---------------------------------------------------------------------------
+function makeAiTiles() {
+  const t = new Img(80, 16);
+  // 0 raised floor plates
+  t.rect(0, 0, 16, 16, 'l'); t.rect(0, 0, 16, 1, 'L'); t.rect(0, 15, 16, 1, 'm'); t.rect(15, 0, 1, 16, 'm');
+  for (let y = 4; y < 14; y += 3) for (let x = 3; x < 14; x += 3) t.px(x, y, 'm');
+  // 1 under the floor: cables
+  t.rect(16, 0, 16, 16, 'D');
+  t.line(16, 4, 31, 6, 'i', 1); t.line(16, 10, 31, 8, 'P', 1); t.line(16, 13, 31, 14, 'g', 1);
+  // 2 server rack
+  t.box(32, 0, 16, 16, 'k', 'K');
+  for (let y = 2; y < 15; y += 3) { t.rect(34, y, 12, 2, 'G'); t.px(35, y, 'i'); t.px(37, y, (y % 2) ? 'V' : 'M'); t.rect(40, y, 5, 1, 'D'); }
+  // 3 cooling unit with a fan
+  t.box(48, 0, 16, 16, 'm', 'K'); t.disc(56, 8, 5, 'g'); t.disc(56, 8, 1, 'K');
+  t.line(52, 8, 60, 8, 'l', 1); t.line(56, 4, 56, 12, 'l', 1);
+  // 4 metal grating (one-way platform)
+  t.rect(64, 0, 16, 4, 'g'); for (let x = 65; x < 80; x += 2) t.px(x, 1, 'D'); t.px(65, 2, 'D');
+  t.rect(64, 0, 16, 1, 'l'); t.rect(66, 4, 2, 6, 'g'); t.rect(76, 4, 2, 6, 'g');
+  t.save('tiles/ai.png');
+}
+
+function makeAiFar() {
+  const b = new Img(480, 270);
+  b.rect(0, 0, 480, 270, 'd');
+  // rows of server racks fading into the dark
+  for (let x = 0; x < 480; x += 40) {
+    b.rect(x + 4, 90, 30, 140, 'N');
+    for (let y = 96; y < 226; y += 6) { b.px(x + 8, y, (x + y) % 3 ? 'i' : 'V'); b.px(x + 11, y, (x * y) % 5 ? 'n' : 'M'); }
+  }
+  // cable trays on the ceiling
+  b.rect(0, 30, 480, 6, 'G'); for (let x = 0; x < 480; x += 30) b.rect(x, 36, 2, 20, 'G');
+  b.line(0, 40, 480, 52, 'i', 1);
+  b.rect(0, 230, 480, 40, 'G');
+  b.save('backgrounds/ai_ver.png');
+}
+
+function makeAiMid() {
+  const b = new Img(480, 270);
+  // close server racks with blinking lights
+  for (const x of [0, 40, 400, 440]) {
+    b.box(x, 120, 38, 120, 'k', 'K');
+    for (let y = 126; y < 236; y += 5) { b.rect(x + 4, y, 30, 3, 'G'); b.px(x + 6, y + 1, (x + y) % 2 ? 'i' : 'V'); b.px(x + 9, y + 1, (y % 3) ? 'D' : 'M'); }
+  }
+  // whiteboard: AGI IN 2 WEKEN
+  b.box(140, 130, 100, 50, 'W', 'g');
+  b.textCentered('AGI IN', 190, 138, 'n'); b.textCentered('2 WEKEN!', 190, 150, 'n');
+  b.line(150, 166, 175, 172, 'M', 1); b.line(175, 172, 200, 160, 'M', 1); b.line(200, 160, 228, 140, 'M', 1);
+  b.rect(150, 180, 2, 60, 'g'); b.rect(228, 180, 2, 60, 'g');
+  // poster: VERTROUW MIJ
+  b.box(280, 140, 70, 46, 'i', 'K');
+  b.disc(315, 156, 7, 'd'); b.px(312, 155, 'W'); b.px(318, 155, 'W'); b.rect(312, 159, 7, 1, 'W');
+  b.textCentered('VERTROUW', 315, 168, 'd'); b.textCentered('MIJ', 315, 177, 'd');
+  // hanging cables
+  for (const x of [100, 260, 370]) b.line(x, 0, x + 6, 110, 'K', 2);
+  b.save('backgrounds/ai_midden.png');
+}
+
+// KLETS-GPT (80x72, faces LEFT): a big friendly floating chat window with a robot face.
+// Frames: 0-1 idle, 2 talking, 3 loading, 4 angry, 5 error (hurt), 6 blue screen (defeated).
+function drawGpt(img, ox, { bob = 0, mode = 'idle' }) {
+  const x = ox + 10, y = 6 + bob;
+  // glow
+  for (let k = 0; k < 40; k++) img.px(x - 3 + ((k * 13) % 66), y - 3 + ((k * 7) % 3 === 0 ? 0 : 50), 'i');
+  // antenna
+  img.rect(x + 29, y - 6, 2, 6, 'm'); img.disc(x + 30, y - 6, 2, bob ? 'P' : 'M');
+  // window
+  img.box(x, y, 60, 46, 'L', 'K');
+  img.rect(x + 1, y + 1, 58, 7, 'l');
+  img.disc(x + 5, y + 4, 1, 'M'); img.disc(x + 10, y + 4, 1, 'Y'); img.disc(x + 15, y + 4, 1, 'V');
+  img.rect(x + 22, y + 3, 24, 3, 'W');
+  const blue = mode === 'dood';
+  img.rect(x + 2, y + 9, 56, 35, blue ? 'n' : 'd');
+  // speech-bubble tail
+  for (let k = 0; k < 8; k++) img.rect(x + 8, y + 46 + k, 10 - k, 1, k === 7 ? 'K' : 'L');
+  img.line(x + 8, y + 46, x + 8, y + 53, 'K', 1); img.line(x + 18, y + 46, x + 9, y + 54, 'K', 1);
+  const fx = x + 30, fy = y + 22;
+  if (mode === 'dood') { img.text(':(', fx - 6, fy - 4, 'W'); img.rect(fx - 18, fy + 8, 36, 1, 'W'); return; }
+  if (mode === 'error') {
+    img.line(fx - 16, fy - 4, fx - 8, fy + 4, 'M', 2); img.line(fx - 8, fy - 4, fx - 16, fy + 4, 'M', 2);
+    img.line(fx + 8, fy - 4, fx + 16, fy + 4, 'M', 2); img.line(fx + 16, fy - 4, fx + 8, fy + 4, 'M', 2);
+    img.text('ERROR', fx - 15, fy + 9, 'M');
+    return;
+  }
+  const eye = mode === 'boos' ? 'F' : 'i';
+  if (mode === 'laden') {
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; img.px(fx - 12 + Math.cos(a) * 5, fy + Math.sin(a) * 5, k < 5 ? 'i' : 'g'); img.px(fx + 12 + Math.cos(a) * 5, fy + Math.sin(a) * 5, k < 5 ? 'i' : 'g'); }
+  } else {
+    img.disc(fx - 12, fy, 6, eye); img.disc(fx + 12, fy, 6, eye);
+    img.disc(fx - 13, fy - 1, 2, 'W'); img.disc(fx + 11, fy - 1, 2, 'W');
+    if (mode === 'boos') { img.line(fx - 20, fy - 9, fx - 6, fy - 5, 'F', 2); img.line(fx + 20, fy - 9, fx + 6, fy - 5, 'F', 2); }
+  }
+  if (mode === 'praten') img.box(fx - 5, fy + 9, 10, 5, 'K', 'i');
+  else if (mode === 'boos') img.rect(fx - 6, fy + 11, 12, 1, 'F');
+  else { img.rect(fx - 7, fy + 10, 14, 1, 'i'); img.px(fx - 8, fy + 9, 'i'); img.px(fx + 7, fy + 9, 'i'); }
+}
+
+function makeGpt() {
+  const frames = [
+    { bob: 0 }, { bob: 1 },
+    { mode: 'praten' }, { mode: 'laden' },
+    { mode: 'boos' }, { mode: 'error' },
+    { mode: 'dood' },
+  ];
+  const img = new Img(80 * frames.length, 72);
+  frames.forEach((f, i) => drawGpt(img, i * 80, f));
+  img.save('sprites/kletsgpt.png');
+
+  // falling CAPTCHA box (14x14)
+  const c = new Img(14, 14);
+  c.box(0, 0, 14, 14, 'W', 'g');
+  c.box(2, 3, 6, 6, 'W', 'K'); c.line(3, 6, 4, 7, 'V', 1); c.line(4, 7, 7, 3, 'V', 1);
+  c.rect(9, 4, 3, 1, 'm'); c.rect(9, 6, 2, 1, 'm'); c.rect(2, 11, 10, 1, 'a');
+  c.save('sprites/captcha.png');
+}
+
+// HUD-free: the in-level props are added to props.png in makeProps (7 nettles, 8 ice, 9 cables).
+
 console.log('Reaguurder art:');
 makeOpa();
 makeSnor();
@@ -2386,6 +2975,9 @@ makeParticles();
 makeKrantenkop();
 makeBreaking();
 makeComputer();
+makeWerkbank();
+makePicknick();
+makeKnuffelboom();
 makePowerups();
 makeClickbait();
 makeBetaalmuur();
@@ -2415,6 +3007,20 @@ makeBrusselTiles();
 makeBrusselFar();
 makeBrusselMid();
 makeBrussel();
+makeBosTiles();
+makeBosFar();
+makeBosMid();
+makeNaturist();
+makeHond();
+makeUitgang();
+makeDavosTiles();
+makeDavosFar();
+makeDavosMid();
+makeKlaus();
+makeAiTiles();
+makeAiFar();
+makeAiMid();
+makeGpt();
 makeFont();
 makeHudIcon();
 makeTouchButtons();

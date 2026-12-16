@@ -5,14 +5,23 @@ import { Klimaatpaus } from '../objects/Klimaatpaus.js';
 import { Stientje } from '../objects/Stientje.js';
 import { Jetset } from '../objects/Jetset.js';
 import { Brussel } from '../objects/Brussel.js';
+import { Klaus } from '../objects/Klaus.js';
+import { KletsGPT } from '../objects/KletsGPT.js';
+import { Naturist } from '../objects/Naturist.js';
+import { Deepfake } from '../objects/Deepfake.js';
 import { Regeltje } from '../objects/Regeltje.js';
 import { themeVoorRonde } from '../themes.js';
 import { geluid } from '../geluid.js';
 import { THEMA_TOONSOORT } from '../muziek.js';
 import { spelerVan, kies } from '../spelers.js';
 
-const BAAS_KLASSEN = { moderator: Moderator, klimaatpaus: Klimaatpaus, stikstof: Stientje, jetset: Jetset, brussel: Brussel };
-const SHOT_TEKSTEN = { banwave: 'GEBAND?! IK?!', waarschuwing: 'GELE KAART?!', akkoord: 'KLIMAATAKKOORD?!', formulier: 'VERGUNNING GEWEIGERD?!', boek: 'AAN DE SLAG?!', envelop: 'BLAUWE ENVELOP?!', richtlijn: 'NOG EEN RICHTLIJN?!' };
+const BAAS_KLASSEN = { moderator: Moderator, klimaatpaus: Klimaatpaus, stikstof: Stientje, jetset: Jetset, brussel: Brussel, klaus: Klaus, kletsgpt: KletsGPT };
+const SHOT_TEKSTEN = { banwave: 'GEBAND?! IK?!', waarschuwing: 'GELE KAART?!', akkoord: 'KLIMAATAKKOORD?!', formulier: 'VERGUNNING GEWEIGERD?!', boek: 'AAN DE SLAG?!', envelop: 'BLAUWE ENVELOP?!', richtlijn: 'NOG EEN RICHTLIJN?!', krekelburger: 'KREKELS?! IK WIL EEN KROKET!', flyer: 'NIETS BEZITTEN?!', captcha: 'IK BEN GEEN ROBOT!' };
+// KLETS-GPT's hallucinated newspapers
+const HALLUCINATIES = ['OPA IS EIGENLIJK EEN KOELKAST', 'BRUSSEL BESTAAT NIET', 'DE MAAN IS VAN KAAS, BEVESTIGT ONDERZOEK', 'NEDERLAND WINT HET WK 1974 ALSNOG', 'KROKETTEN GROEIEN AAN BOMEN', 'OMA IS GEBOREN IN 2031'];
+// the naturist forest: what the player says (a character can bring its own lines, see spelers.js)
+const NATURIST_AU = ['DOE IN GODSNAAM EEN BROEK AAN!', 'IK HEB DIT NOOIT GEZIEN!', 'MIJN OGEN!'];
+const NATURIST_WEG = ['WEG JIJ!', 'KLEED JE AAN!', 'OPGEHOEPELD!'];
 import { Pickup } from '../objects/Pickup.js';
 import { CAPS_WOORDEN } from '../woorden.js';
 import { Opa } from '../objects/Opa.js';
@@ -62,6 +71,7 @@ export class GameScene extends Phaser.Scene {
     this.registry.set('thema', theme.naam);
     const opts = bossParam === null ? {} : { boss: bossParam === '1' };
     opts.themaBaas = theme.baas;
+    if (theme.chase) opts.chase = true;
     const level = this.level = generateLevel(new Phaser.Math.RandomDataGenerator([seed]), ronde, opts);
     const worldW = level.cols * TILE;
 
@@ -142,9 +152,14 @@ export class GameScene extends Phaser.Scene {
     this.scootUntil = 0;
 
     // --- the goal: Opa's computer, where he finally posts his comment ---
-    this.computer = this.add.image(level.endCol * TILE + 8, FLOOR_ROW * TILE, 'computer').setOrigin(0.5, 1).setDepth(4);
-    const sign = makeLabel(this, 'PLAATS REACTIE', { bg: COLORS.pink, fg: COLORS.white, border: COLORS.black })
-      .setPosition(this.computer.x, FLOOR_ROW * TILE - 62).setDepth(6);
+    //     (every character has their own: SNOR's workbench, OMA's picnic table, VEGAMUTS' tree;
+    //      in the naturist forest it's the exit, where clothes are compulsory again)
+    this.doel = this.speler.doel ?? { key: 'computer', bord: 'PLAATS REACTIE', tekst: 'REACTIE GEPLAATST!', anim: 'opa-rage', dx: -14, zak: 0 };
+    const doelKey = theme.chase ? 'uitgang' : this.doel.key;
+    this.computer = this.add.image(level.endCol * TILE + 8, FLOOR_ROW * TILE, doelKey).setOrigin(0.5, 1).setDepth(!theme.chase && this.doel.voor ? 12 : 4);
+    const sign = makeLabel(this, theme.chase ? 'EINDE NATURISTENTERREIN. KLEDING VERPLICHT.' : this.doel.bord,
+      { bg: COLORS.pink, fg: COLORS.white, border: COLORS.black, maxChars: 22 })
+      .setPosition(this.computer.x, FLOOR_ROW * TILE - Math.max(62, this.computer.height + 16)).setDepth(13);
     this.tweens.add({ targets: sign, y: sign.y - 4, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     // --- round 1: a little sign with the controls ---
@@ -188,6 +203,8 @@ export class GameScene extends Phaser.Scene {
     const SOORTEN = { clickbait: Clickbait, liveblog: Liveblog, opiniestuk: Opiniestuk, factchecker: Factchecker };
     for (const v of level.vijanden)
       this.krantenkoppen.add(new SOORTEN[v.type](this, v.col * TILE + 8, (v.row + 1) * TILE));
+    for (const n of level.naturisten)
+      this.krantenkoppen.add(new Naturist(this, n.col * TILE + 8, (n.row + 1) * TILE));
     // paywalls: solid walls that have to be smashed
     this.muren = this.physics.add.staticGroup();
     for (const m of level.muren) {
@@ -213,7 +230,25 @@ export class GameScene extends Phaser.Scene {
         this.cameras.main.shake(150, 0.005);
       }
     });
-    this.time.delayedCall(VIJANDEN.breaking.firstAfterMs, () => this.breakingNews());
+    if (!theme.chase) this.time.delayedCall(VIJANDEN.breaking.firstAfterMs, () => this.breakingNews());
+
+    // the naturist forest: Opa walks the dog, and naturists keep coming from behind
+    this.hond = null;
+    if (theme.chase) {
+      this.hond = this.add.sprite(this.opa.x + 26, FLOOR_ROW * TILE - 7, 'hond', 4).setDepth(10);
+      this.lijn = this.add.graphics().setDepth(10);
+      this.time.addEvent({ delay: VIJANDEN.naturist.spawnEveryMs / this.tempo / this.mod.enemySpeed, loop: true, callback: () => this.spawnNaturist() });
+    }
+    this.slagbomen = null;
+    this.jets = [];
+
+    // what the player says about this place
+    const daar = this.speler.thema?.[theme.key];
+    if (daar) this.time.delayedCall(900, () => {
+      if (this.opa.dead || this.bossState !== 'none') return;
+      this.bubble?.destroy();
+      this.bubble = new SpeechBubble(this, this.opa, kies(daar), 2800);
+    });
 
     // --- camera: follows Opa and looks ahead in the direction he walks ---
     const cam = this.cameras.main;
@@ -268,6 +303,8 @@ export class GameScene extends Phaser.Scene {
       this.hitBoss(this.opa.weapon === 'hammer' ? 2 : 1);
     for (const m of this.windmolens)
       if (m.active && !m.removing && Phaser.Geom.Rectangle.Overlaps(area, new Phaser.Geom.Rectangle(m.x - 6, m.y - 50, 12, 50))) this.removeWindmolen(m, true);
+    for (const s of this.slagbomen?.getChildren().slice() ?? [])
+      if (Phaser.Geom.Rectangle.Overlaps(area, s.getBounds())) this.breekSlagboom(s);
     for (const b of this.breakings.getChildren().slice()) {
       if (b.dead || !Phaser.Geom.Rectangle.Overlaps(area, bodyRect(b))) continue;
       this.killEnemy(b, 'mep', this.opa.weapon === 'hammer' ? BAN_WOORDEN : BREAKING_MEP);
@@ -284,14 +321,14 @@ export class GameScene extends Phaser.Scene {
     }
     const fromAbove = opa.body.velocity.y > 40 && opa.body.bottom <= k.body.top + 8;
     if (fromAbove) {
-      this.killEnemy(k, 'plat', ['PLAT!']);
+      this.killEnemy(k, 'plat', k.naturist ? null : ['PLAT!']);
       opa.setVelocityY(-VIJANDEN.stompBounce);
       opa.jumpCut = true;
       return;
     }
     if (opa.hurt(k.damage, k.x)) {
       this.addWoede(WOEDE.perHurt);
-      popText(this, opa.x, opa.y - 42, Phaser.Utils.Array.GetRandom(GERAAKT), 'black');
+      popText(this, opa.x, opa.y - 42, k.naturist ? kies(this.speler.bos?.raak ?? NATURIST_AU) : Phaser.Utils.Array.GetRandom(GERAAKT), 'black');
       this.cameras.main.shake(120, 0.004);
     }
   }
@@ -310,6 +347,7 @@ export class GameScene extends Phaser.Scene {
         return;
       }
     }
+    if (e.naturist && how !== 'caps') words = this.speler.bos?.weg ?? NATURIST_WEG;   // they don't die: they run off
     e.kill(how);
     geluid.sfx(how === 'plat' ? 'plat' : this.wapenGeluid());
     this.paperBurst.explode(how === 'plat' ? 6 : 10, e.x, e.y - 10);
@@ -461,9 +499,23 @@ export class GameScene extends Phaser.Scene {
     opa.facing = 1;
     opa.setFlipX(false);
     opa.body.setVelocityX(0);
-    opa.setX(this.computer.x - 14);
-    opa.play(opa.anim('opa-rage'), true);
-    popText(this, this.computer.x, this.computer.y - 70, 'REACTIE GEPLAATST!');
+    const bos = this.theme.chase;
+    const d = this.doel;
+    opa.setX(this.computer.x + (bos ? -14 : d.dx));
+    if (opa.scoot) {   // step out of the vehicle first
+      opa.scoot = false;
+      opa.lift = 0;
+      opa.setOrigin(0.5, 0.5);
+      opa.body.setOffset(18, 12);
+      this.scooter.setVisible(false).stop();
+    }
+    if (!bos && d.zak) {   // sitting down at the table: draw her lower, keep the hitbox where it is
+      opa.setOrigin(0.5, (24 - d.zak) / 48);
+      opa.body.setOffset(18, 12 - d.zak);
+    }
+    opa.play(opa.anim(bos ? 'opa-idle' : d.anim), true);
+    popText(this, this.computer.x, this.computer.y - Math.max(70, this.computer.height + 20), bos ? 'ONTSNAPT!' : d.tekst);
+    if (bos) this.bubble = new SpeechBubble(this, opa, kies(this.speler.bos?.klaar ?? 'NOOIT MEER ZONDER BRIL HET BOS IN.'), 3000);
 
     const secs = Math.round((this.time.now - this.startTime) / 1000);
     const kranten = this.registry.get('kranten');
@@ -472,8 +524,8 @@ export class GameScene extends Phaser.Scene {
     this.registry.set('duimpjes', totaal);
     this.registry.set('nieuwRecord', nieuwRecord(totaal));
     this.time.delayedCall(1200, () => {
-      opa.play(opa.anim('opa-idle'), true);
-      this.registry.set('levelDone', { ronde: this.ronde, kranten, secs, duimpjes, totaal, finale: this.finale });
+      if (bos || d.anim === 'opa-rage') opa.play(opa.anim('opa-idle'), true);   // the others keep drinking, eating, hugging
+      this.registry.set('levelDone', { ronde: this.ronde, kranten, secs, duimpjes, totaal, finale: this.finale, titel: bos ? 'ONTSNAPT!' : d.tekst });
     });
   }
 
@@ -486,7 +538,7 @@ export class GameScene extends Phaser.Scene {
     this.bossState = 'fighting';
     this.bossType = def.type;
     geluid.sfx('baas');
-    geluid.muziek('baas', { tempo: def.type === 'brussel' ? 1.15 : 1 });
+    geluid.muziek('baas', { tempo: def.type === 'brussel' || def.type === 'kletsgpt' ? 1.15 : 1 });
     const left = def.startCol * TILE, right = left + def.cols * TILE;
     this.arena = { left, right };
     this.bubble?.destroy();
@@ -529,7 +581,14 @@ export class GameScene extends Phaser.Scene {
     boss.on('windmolen', (x, dir) => this.plantWindmolen(x, dir));
     boss.on('zones', (x) => this.stikstofZones(x));
     boss.on('drop', (x, y, key) => this.dropOnOpa(x, y, key));
+    boss.on('slagbomen', (x) => this.zetSlagbomen(x));
+    boss.on('jet', () => this.priveJet());
+    boss.on('hallu', (x) => this.hallucineren(x));
+    boss.on('deepfake', (x) => this.maakDeepfake(x));
+    boss.on('captcha', () => this.captchaRegen());
     boss.on('defeated', () => this.bossDefeated());
+    this.slagbomen = this.physics.add.staticGroup();
+    this.physics.add.collider(this.opa, this.slagbomen);
     this.registry.set('boss', { naam: boss.naam, hp, max: hp });
 
     const banner = makeLabel(this, boss.banner, { bg: COLORS.pink, fg: COLORS.white, border: COLORS.black, scale: 2, maxChars: 30 })
@@ -720,7 +779,11 @@ export class GameScene extends Phaser.Scene {
     this.modBubble?.destroy();
     this.bossShots.clear(true, true);
     for (const m of this.windmolens) this.removeWindmolen(m);
-    for (const r of this.krantenkoppen.getChildren().slice()) if (r instanceof Regeltje) r.kill('mep');
+    for (const r of this.krantenkoppen.getChildren().slice()) if (r instanceof Regeltje || r instanceof Deepfake || r.hallu) r.kill('mep');
+    for (const sb of this.slagbomen?.getChildren().slice() ?? []) this.breekSlagboom(sb, false);
+    for (const j of this.jets) j.destroy();
+    this.jets = [];
+    this.bossBonus += boss.extraBonus ?? 0;
     if (boss.finale) { this.finale = true; this.bossBonus += 500; }
     for (const z of this.zones) { z.blink?.remove(); z.destroy(); }
     this.zones = [];
@@ -759,7 +822,7 @@ export class GameScene extends Phaser.Scene {
     this.capsUntil = this.time.now + WOEDE.capsMs;
     this.opa.startRage();
     this.bubble?.destroy();
-    popText(this, this.opa.x, this.opa.y - 42, 'CAPS LOCK!!!');
+    popText(this, this.opa.x, this.opa.y - 42, this.speler.rage?.start ?? 'CAPS LOCK!!!');
     this.cameras.main.shake(250, 0.008);
     this.capsOverlay.setVisible(true).setAlpha(0.14);
     this.capsPulse = this.tweens.add({ targets: this.capsOverlay, alpha: 0.3, duration: 160, yoyo: true, repeat: -1 });
@@ -782,7 +845,7 @@ export class GameScene extends Phaser.Scene {
   // One furious comment flies out of the keyboard.
   fireComment() {
     const opa = this.opa;
-    geluid.sfx('tik');
+    geluid.sfx(this.speler.rage?.geluid ?? 'tik');
     const word = Phaser.Utils.Array.GetRandom(this.speler.caps ?? CAPS_WOORDEN);
     const color = Phaser.Utils.Array.GetRandom([COLORS.pink, COLORS.white, COLORS.white, COLORS.pinkLight]);
     // five heights in random order (never the same twice in a row): some overlap, still readable
@@ -819,6 +882,8 @@ export class GameScene extends Phaser.Scene {
         if (Phaser.Geom.Rectangle.Overlaps(hit, m.getBounds())) this.hitMuur(m, 1);
       for (const b of this.breakings.getChildren().slice())
         if (!b.dead && Phaser.Geom.Rectangle.Overlaps(hit, bodyRect(b))) this.killEnemy(b, 'mep', null);
+      for (const sb of this.slagbomen?.getChildren().slice() ?? [])
+        if (Phaser.Geom.Rectangle.Overlaps(hit, sb.getBounds())) this.breekSlagboom(sb);
       for (const k of this.kranten)
         if (k.active && Phaser.Geom.Rectangle.Overlaps(hit, k.getBounds())) this.smashKrant(k, false);
       if (this.boss && !this.boss.dead && Phaser.Geom.Rectangle.Overlaps(hit, bodyRect(this.boss))) this.hitBoss(1);
@@ -853,6 +918,104 @@ export class GameScene extends Phaser.Scene {
       b.launch();
       next();
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // The naturist forest
+  // ---------------------------------------------------------------------------
+  // a naturist comes running from behind (just off the left of the screen)
+  spawnNaturist() {
+    if (this.opa.dead || this.levelDone || this.registry.get('caps')) return;
+    const cam = this.cameras.main;
+    const x = cam.scrollX - 20;
+    if (x < 60 || this.opa.x > this.computer.x - 200) return;
+    const chasers = this.krantenkoppen.getChildren().filter((k) => k.chaser && !k.dead);
+    for (const k of chasers) if (k.x < cam.scrollX - 300) k.destroy();   // left far behind
+    if (chasers.length >= VIJANDEN.naturist.max) return;
+    this.krantenkoppen.add(new Naturist(this, x, 150, true));
+  }
+
+  // the dog trots ahead of the player on its lead
+  updateHond(delta) {
+    const opa = this.opa, h = this.hond;
+    if (!h) return;
+    const doel = opa.x + opa.facing * 26;
+    h.x = Phaser.Math.Linear(h.x, doel, 1 - Math.pow(0.85, delta / 16.67));
+    h.y = Math.round(opa.body.bottom - 7);
+    h.setFlipX(opa.facing < 0);
+    if (Math.abs(opa.body.velocity.x) > 10 && !opa.dead) h.play('hond-walk', true);
+    else { h.anims.stop(); h.setFrame(4); }
+    this.lijn.clear();
+    if (!opa.dead) this.lijn.lineStyle(1, COLORS.pink).lineBetween(opa.x + opa.facing * 7, opa.y + 4, h.x + (h.flipX ? 4 : -4), h.y - 1);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Klaus van Davos
+  // ---------------------------------------------------------------------------
+  // boom barriers come down left and right of Opa ("ALLEEN MET QR-CODE")
+  zetSlagbomen(opaX) {
+    const { left, right } = this.arena;
+    geluid.sfx('boem');
+    popText(this, opaX, FLOOR_ROW * TILE - 66, 'ZONE B: ALLEEN MET QR-CODE!', 'black');
+    for (const dir of [-1, 1]) {
+      const x = Phaser.Math.Clamp(Math.round(opaX + dir * 62), left + 24, right - 24);
+      if (Math.abs(x - opaX) < 34) continue;
+      const sb = this.slagbomen.create(x, FLOOR_ROW * TILE - 11, 'slagboom').setDepth(7).setFlipX(dir > 0);
+      sb.body.setSize(34, 16).setOffset(3, 6);
+      sb.until = this.time.now + BOSS.slagboomMs / this.tempo;
+      sb.setAlpha(0);
+      this.tweens.add({ targets: sb, alpha: 1, duration: 120 });
+    }
+  }
+
+  breekSlagboom(sb, metTekst = true) {
+    if (!sb.active || sb.weg) return;
+    sb.weg = true;
+    if (metTekst) { popText(this, sb.x, sb.y - 24, 'KAPOT!'); geluid.sfx('bonk'); }
+    sb.disableBody(true, false);
+    this.tweens.add({ targets: sb, alpha: 0, angle: sb.flipX ? 40 : -40, duration: 250, onComplete: () => sb.destroy() });
+  }
+
+  // his private jet flies over the arena and drops flyers
+  priveJet() {
+    const { left, right } = this.arena;
+    const jet = this.add.image(right + 50, 40, 'jet').setDepth(30);
+    this.jets.push(jet);
+    geluid.sfx('wind');
+    popText(this, this.boss.x, this.boss.y - 50, 'PRIVEJET!', 'black');
+    const ms = 2600 / this.tempo;
+    this.tweens.add({ targets: jet, x: left - 70, duration: ms, onComplete: () => { jet.destroy(); this.jets = this.jets.filter((j) => j !== jet); } });
+    for (let i = 1; i <= 5; i++) this.time.delayedCall((ms / 6) * i, () => {
+      if (this.bossState === 'fighting' && jet.active) this.dropOnOpa(jet.x, 52, 'flyer');
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // KLETS-GPT
+  // ---------------------------------------------------------------------------
+  hallucineren(x) {
+    popText(this, x, this.boss.y - 50, 'HALLUCINATIE!', 'black');
+    for (const dir of [-1, 1]) {
+      const k = new Krantenkop(this, x + dir * 24, this.boss.y + 10, Phaser.Utils.Array.GetRandom(HALLUCINATIES));
+      k.hallu = true;
+      this.krantenkoppen.add(k);
+      k.wake();
+    }
+  }
+
+  maakDeepfake(x) {
+    popText(this, x, this.boss.y - 50, 'DEEPFAKE!', 'black');
+    geluid.sfx('powerup');
+    this.krantenkoppen.add(new Deepfake(this, x, this.boss.y, this.speler));
+  }
+
+  captchaRegen() {
+    popText(this, this.boss.x, this.boss.y - 50, 'BENT U EEN ROBOT?', 'black');
+    const { left, right } = this.arena;
+    for (let i = 0; i < 6; i++) {
+      const x = Phaser.Math.Between(left + 20, right - 20);
+      this.time.delayedCall(i * 220, () => { if (this.bossState === 'fighting') this.dropOnOpa(x, 30, 'captcha'); });
+    }
   }
 
   smashKrant(k, withWord = true) {
@@ -893,6 +1056,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.updateComments(delta);
     this.updatePowerups(time);
+    this.updateHond(delta);
+    for (const sb of this.slagbomen?.getChildren().slice() ?? []) if (time > sb.until) this.breekSlagboom(sb, false);
 
     // walked into the moderator's arena?
     const nb = this.level.bosses[this.nextBoss];

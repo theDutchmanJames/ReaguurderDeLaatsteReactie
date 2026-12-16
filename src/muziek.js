@@ -62,4 +62,4 @@ export const MUZIEK = {
 };
 
 // The level tune is played in a different key per theme (semitones up/down).
-export const THEMA_TOONSOORT = { zolder: 0, dorpsplein: 2, weiland: 5, binnenhof: -3, brussel: -5 };
+export const THEMA_TOONSOORT = { zolder: 0, dorpsplein: 2, weiland: 5, binnenhof: -3, brussel: -5, bos: 3, davos: 7, ai: -2 };

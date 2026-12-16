@@ -120,6 +120,10 @@ class Geluid {
       case 'powerup': [523, 659, 784, 1047].forEach((f, i) => S({ type: 'square', freq: f, dur: 0.09, vol: 0.12, at: i * 0.06 })); break;
       case 'mmm': S({ type: 'sine', freq: 170, freqEnd: 210, dur: 0.8, vol: 0.35, attack: 0.08, vibrato: 6, filter: 900 }); S({ type: 'sawtooth', freq: 85, freqEnd: 105, dur: 0.8, vol: 0.08, attack: 0.08, filter: 500 }); break;
       case 'caps': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => S({ type: 'sawtooth', freq: f, dur: 0.08, vol: 0.2, at: i * 0.04, filter: 3000 })); break;
+      case 'slijp': N({ dur: 0.26, vol: 0.3, type: 'bandpass', freq: 3200, freqEnd: 2600 }); S({ type: 'sawtooth', freq: 820, dur: 0.26, vol: 0.05, filter: 2500 }); break;
+      case 'soep': N({ dur: 0.16, vol: 0.35, type: 'lowpass', freq: 1400, freqEnd: 300 }); S({ type: 'sine', freq: 300, freqEnd: 120, dur: 0.1, vol: 0.15 }); break;
+      case 'megafoon': S({ type: 'square', freq: 240, freqEnd: 300, dur: 0.12, vol: 0.12, filter: 1400, vibrato: 12 }); N({ dur: 0.08, vol: 0.08, type: 'bandpass', freq: 1500 }); break;
+      case 'klang': S({ type: 'triangle', freq: 1250, dur: 0.22, vol: 0.22 }); S({ type: 'square', freq: 1870, dur: 0.12, vol: 0.06 }); N({ dur: 0.04, vol: 0.2, type: 'highpass', freq: 2500 }); break;
       case 'tik': N({ dur: 0.03, vol: 0.18, type: 'highpass', freq: 3000 + Math.random() * 2000 }); N({ dur: 0.03, vol: 0.12, at: 0.05, type: 'highpass', freq: 3500 }); break;
       case 'breaking': [880, 660, 880, 1175].forEach((f, i) => S({ type: 'square', freq: f, dur: 0.11, vol: 0.12, at: i * 0.12 })); break;
       case 'boem': S({ type: 'sine', freq: 120, freqEnd: 35, dur: 0.45, vol: 0.6 }); N({ dur: 0.3, vol: 0.3, type: 'lowpass', freq: 500, freqEnd: 100 }); break;

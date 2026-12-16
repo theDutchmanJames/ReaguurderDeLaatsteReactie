@@ -97,5 +97,7 @@ tools/
    - ✅ 9a: theme system + Dorpsplein with Frans de Klimaatpaus (wind turbines, climate agreements)
    - ✅ 9b: Weiland (windmills, tulips, cow pats) + Stikstof-Stientje (nitrogen zones, permit forms)
    - ✅ 9c: Binnenhof (under renovation, banana peels) + Rob Jet-Set (spinning top, coalition agreements, jetpack with blue envelopes)
-   - ✅ 9d: Brussel (Atomium, EU flags, Opa's conspiracy board, red tape) + final boss Brussel (paperwork blob: AFGEKEURD stamp, little § rules, paper rain) with a finale
+   - ✅ 9d: Brussel (Atomium, EU flags, Opa's conspiracy board, red tape) + boss Brussel (paperwork blob: AFGEKEURD stamp, little § rules, paper rain) with a finale
    - ✅ 9e: sound and music (generated live, chiptune style; M = sound on/off)
+   - ✅ 9f: three levels after Brussel: the Naturistenbos at night (chase level: escape the forest with the dog), Davos with Klaus van Davos (cricket burgers, QR barriers, private jet) and the data centre with the new final boss KLETS-GPT (hallucinations, deepfakes, CAPTCHA rain)
+   - ✅ 9g: every character has their own lines per level and boss, their own end of the level (computer, workbench, tree, picnic table) and their own CAPS LOCK MODE (keyboard, angle grinder, tomato soup, frying pan)

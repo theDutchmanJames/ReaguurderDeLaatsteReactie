@@ -10,7 +10,7 @@ export const BRUSSEL_QUOTES = [
   'NIEUWE REGELS! NOG MEER REGELS!',
 ];
 
-// FINAL BOSS: Brussel, a gigantic blob of paperwork (a parody of bureaucracy).
+// BOSS OF ROUND 5: Brussel, a gigantic blob of paperwork (a parody of bureaucracy).
 // Attacks: rubber stamp slam (shockwaves), splitting off little walking rules,
 // paper rain from above, and slowly crawling at Opa.
 // Emits: 'quote', 'slam' (x, text), 'split' (x), 'regen', 'defeated'.
@@ -31,7 +31,7 @@ export class Brussel extends Phaser.Physics.Arcade.Sprite {
     this.lastAttack = null;
     this.state = 'intro';
     this.timer = 0;
-    this.finale = true;
+    this.extraBonus = 300;   // still a big win, but KLETS-GPT is the finale now
 
     this.naam = 'BRUSSEL';
     this.banner = 'BRUSSEL KOMT ERAAN!';

@@ -238,3 +238,140 @@ export const spelerVan = (registry) => SPELERS[registry.get('speler')] ?? SPELER
 // Every text above may be one line or a list of lines: kies() picks a random
 // line from a list, and returns a single line as it is.
 export const kies = (t) => (Array.isArray(t) ? t[Math.floor(Math.random() * t.length)] : t);
+
+// ---------------------------------------------------------------------------
+// Lines for every level and every boss, per character:
+//   thema   what they say when a level starts (per theme)
+//   bos     the naturist forest: raak = a naturist gets too close, weg = shooing one off,
+//           klaar = escaped the forest
+//   bossen  intro = when the boss appears, verslagen = after beating it
+// VEGAMUTS keeps her own adoring boss lines from above (those win over these).
+// ---------------------------------------------------------------------------
+const LEVELTEKSTEN = {
+  opa: {
+    thema: {
+      zolder: ['MIJN ZOLDER. MIJN REGELS.', 'WAAR HEB IK MIJN LEESBRIL GELATEN?'],
+      dorpsplein: ['VROEGER ZAT HIER NOG EEN SLAGER.', 'HET DORP IS OOK NIET MEER WAT HET WAS.'],
+      weiland: ['HIER RUIK JE NOG ECHT NEDERLAND.', 'BLIJF VAN DIE KOEIEN AF!'],
+      binnenhof: ['DAAR ZITTEN ZE DAN, DIE ZAKKENVULLERS.', 'IK KOM EVEN MIJN MENING GEVEN.'],
+      brussel: ['HIER WORDT MIJN GELD VERBRAST!', 'BRUSSEL. VER WEG VAN MIJN STAMPOT.'],
+      bos: ['KOM, HOND. EVEN EEN RONDJE BOS.', 'WAT STAAT OP DAT BORD? IK HEB MIJN BRIL NIET OP.'],
+      davos: ['DAAR STAAT EEN PRIVEJET. VAN MIJN BELASTINGGELD.', 'ZWITSERLAND. DUUR KOFFIE DRINKEN.'],
+      ai: ['WAT IS DIT? ALLEMAAL KNIPPERLICHTJES.', 'IK PRAAT NIET MET EEN COMPUTER.'],
+    },
+    bos: {
+      raak: ['DOE IN GODSNAAM EEN BROEK AAN!', 'IK HEB DIT NOOIT GEZIEN!', 'NIET KNUFFELEN!', 'MIJN OGEN!'],
+      weg: ['WEG JIJ!', 'KLEED JE AAN!', 'OPGEHOEPELD!', 'SCHAAM JE!'],
+      klaar: ['NOOIT MEER ZONDER BRIL HET BOS IN.', 'DE HOND HEEFT ER OOK GENOEG VAN.'],
+    },
+    bossen: {
+      moderator: { intro: ['JIJ HEBT MIJN REACTIE VERWIJDERD!', 'DAAR HEB JE DIE CENSUURBOEF!'], verslagen: ['VRIJHEID VAN MENINGSUITING!', 'EN NU PLAATS IK MIJN REACTIE!'] },
+      klimaatpaus: { intro: ['DAAR HEB JE DE PAUS VAN DE WINDMOLENS.', 'MIJN GASKACHEL KRIJG JE NOOIT!'], verslagen: ['IK HOU MIJN GASKACHEL!', 'EN NU LEKKER DE KACHEL AAN.'] },
+      stikstof: { intro: ['BLIJF VAN DE BOEREN AF!', 'NOG EEN FORMULIER EN IK ONTPLOF.'], verslagen: ['DE KOEIEN BLIJVEN!', 'DE BOER HEEFT GEWONNEN!'] },
+      jetset: { intro: ['DAAR HEB JE ROB, MET ZIJN GROTE MOND.', 'GEEN ACTIEVE HERINNERING? IK WEL!'], verslagen: ['NIEUWE VERKIEZINGEN!', 'EN NU HET HELE KABINET NAAR HUIS!'] },
+      brussel: { intro: ['ZO, BRUSSEL. WIJ MOETEN EENS PRATEN.', 'IK WIL MIJN GULDEN TERUG!'], verslagen: ['EINDELIJK! DE DOP KAN ERAF!', 'NEXIT! NEXIT!'] },
+      klaus: { intro: ['DAAR HEB JE HEM. MET ZIJN KAT.', 'IK EET GEEN KREKELS, MENEER!'], verslagen: ['IK HOU MIJN EIGEN HUIS!', 'EN NU EEN ECHTE KROKET.'] },
+      kletsgpt: { intro: ['EEN PRATENDE COMPUTER. DAT GAAT NOOIT GOED.', 'IK VRAAG JOU NIKS, BLIKKEN DOOS!'], verslagen: ['ZET HEM UIT EN WEER AAN!', 'ZIE JE WEL! OPA HEEFT GELIJK!'] },
+    },
+  },
+  snor: {
+    thema: {
+      zolder: ['ZOLDER. VEEL KLUSWERK.', 'GOEDE BALKEN.'],
+      dorpsplein: ['DORP. PARKEREN KAN NIET MEER.', 'TE VEEL DREMPELS.'],
+      weiland: ['GRAS. KOEIEN. PRIMA.', 'GOEDE PLEK VOOR EEN KAMPVUUR.'],
+      binnenhof: ['DEN HAAG. HIER WORDT NIKS GEFIKST.', 'IK PARKEER OP DE STOEP.'],
+      brussel: ['BRUSSEL. GEEN PLEK VOOR MIJN 4X4.', 'TE VEEL REGELS. TE WEINIG DIESEL.'],
+      bos: ['BOS. HOND MEE. RUSTIG AAN.', 'MOOIE AVOND VOOR EEN KAMPVUUR.'],
+      davos: ['SNEEUW. EINDELIJK WERK VOOR DE 4X4.', 'PRIVEJETS. IK HEB EEN PICK-UP.'],
+      ai: ['KABELS. SLORDIG WERK.', 'WIE HEEFT DIT AANGELEGD?'],
+    },
+    bos: {
+      raak: ['NEE.', 'DOE IETS AAN.', 'GEEN KNUFFELS.', 'AFSTAND.'],
+      weg: ['WEG.', 'KLEREN AAN.', 'OPZOUTEN.', 'YEP.'],
+      klaar: ['GENOEG BOS VOOR VANDAAG.', 'TERUG NAAR HET KAMPVUUR. MET BROEK.'],
+    },
+    bossen: {
+      moderator: { intro: ['MODERATOR. HMM.', 'IK ZEG WAT IK WIL.'], verslagen: ['VRIJE MENING. GEREGELD.', 'KLUSJE.'] },
+      klimaatpaus: { intro: ['IK STOOK HOUT. GA WEG.', 'GEEN WINDMOLEN OP MIJN ERF.'], verslagen: ['MIJN KACHEL BLIJFT.', 'DAT IS DAT.'] },
+      stikstof: { intro: ['GEEN VERGUNNING NODIG.', 'FORMULIER? NEE.'], verslagen: ['BOER WINT.', 'GEREGELD.'] },
+      jetset: { intro: ['ROB. NIET MIJN VRIEND.', 'JETPACK. BENZINE ZEKER?'], verslagen: ['KABINET KAPOT. MOOI.', 'YEP.'] },
+      brussel: { intro: ['BRUSSEL. ZONDER MIJ.', 'MIJN 4X4 IS NIET VOLGENS DE NORM. MOOI.'], verslagen: ['WEG MET DE REGELS.', 'DOP ERAF. GOED.'] },
+      klaus: { intro: ['KLAUS. MIJN PICK-UP IS VAN MIJ.', 'NIETS BEZITTEN? PROBEER HET MAAR.'], verslagen: ['MIJN DIESEL BLIJFT VAN MIJ.', 'KAT MAG BLIJVEN. KLAUS NIET.'] },
+      kletsgpt: { intro: ['COMPUTER. GEEN VERTROUWEN.', 'IK VRAAG HET LIEVER AAN DE BUURMAN.'], verslagen: ['STEKKER ERUIT. KLAAR.', 'GEFIKST. MET EEN HAMER.'] },
+    },
+  },
+  amazone: {
+    thema: {
+      zolder: ['WAT EEN STOFFIGE ZOLDER. GOED VOOR DE SPINNEN!', 'TWEEDEHANDS! WAT DUURZAAM!'],
+      dorpsplein: ['EEN DORPSPLEIN! WAAR IS DE BIOWINKEL?', 'ZOVEEL AUTOS. IK KRIJG HET BENAUWD.'],
+      weiland: ['ARME KOEIEN! IK BEVRIJD JULLIE!', 'HALLO BLOEMPJES! HALLO BIJTJES!'],
+      binnenhof: ['HET BINNENHOF! HIER WONEN MIJN HELDEN!', 'HIER GA IK STRAKS LIGGEN.'],
+      brussel: ['BRUSSEL! DE HOOFDSTAD VAN DE REGELS!', 'ZOVEEL MOOIE RICHTLIJNEN!'],
+      bos: ['HET BOS! IK GA ALLE BOMEN KNUFFELEN!', 'NATURISTEN? WAT VRIJ! WAT PUUR!'],
+      davos: ['DAVOS! HIER WORDT DE WERELD GERED!', 'PRIVEJETS? DAT ZIJN VAST ELEKTRISCHE.'],
+      ai: ['ZOVEEL SERVERS... EN ZOVEEL STROOM. OEI.', 'ALS HET MAAR OP ZONNE-ENERGIE DRAAIT.'],
+    },
+    bos: {
+      raak: ['OH, HOI! LEUK!', 'WAT VRIJ, WAT PUUR!', 'MAG IK OOK EEN BLAADJE?', 'IK OVERWEEG HET OOK!'],
+      weg: ['SORRY, IK MOET DOOR!', 'NAMASTE!', 'TOT LATER, VRIJE GEEST!', 'DOEI, LIEFJE!'],
+      klaar: ['VOLGEND JAAR GA IK MEE!', 'WAT EEN FIJNE MENSEN WAREN DAT.'],
+    },
+    bossen: {
+      klaus: { intro: ['KLAUS! IK EET AL JAREN KREKELS!', 'MAG IK JE KAT AAIEN, KLAUS?'], verslagen: ['NEE KLAUS! WIE GAAT ONS NU REDDEN?', 'IK BEZIT NIETS EN IK BEN VERDRIETIG.'] },
+      kletsgpt: { intro: ['KLETS-GPT! JIJ SCHRIJFT AL MIJN GEDICHTEN!', 'ZO SLIM, ZO BEHULPZAAM, ZO MOOI!'], verslagen: ['NEE! WIE SCHRIJFT NU MIJN MAILS?', 'IK BLIJF JE PROMPTEN, KLETS-GPT.'] },
+    },
+  },
+  oma: {
+    thema: {
+      zolder: ['WAT EEN ROMMEL, OPA! RUIM DIT OP!', 'HIER HEEFT OPA AL MIJN SPULLEN VERSTOPT.'],
+      dorpsplein: ['DE MARKT WAS VROEGER BETER.', 'IK MOET NOG KAAS HALEN.'],
+      weiland: ['BAH, HET RUIKT HIER NAAR KOE.', 'MIJN PUMPS! IN DE MODDER!'],
+      binnenhof: ['DAT ZIJN NOU DE HEREN DIE DE BOEL VERPESTEN.', 'HEBBEN ZE HIER WEL EEN NETTE LUNCH?'],
+      brussel: ['BRUSSEL. DE WAFELS ZIJN TENMINSTE LEKKER.', 'IK HEB HIER EEN KLACHT.'],
+      bos: ['KOM, HOND. OPA WILDE WEER NIET MEE.', 'IN HET DONKER HET BOS IN. OPA, BEDANKT!'],
+      davos: ['EEN CHALET! DIT IS MIJN NIVEAU.', 'ZOU HIER EEN GOED RESTAURANT ZIJN?'],
+      ai: ['OPA SNAPT DE AFSTANDSBEDIENING AL NIET.', 'WAT EEN HERRIE MAKEN DIE KASTEN.'],
+    },
+    bos: {
+      raak: ['FOEI! DOE IETS AAN!', 'DAT DOET MEN NIET!', 'ORDINAIR!', 'OPA! NIET KIJKEN!'],
+      weg: ['IN JE MANDIEBAK!', 'AANKLEDEN, ALLEMAAL!', 'HOE ONBESCHOFT!', 'FOEI!'],
+      klaar: ['DIT VERTEL IK NIET AAN DE BRIDGECLUB.', 'IK HEB WEL EEN DROOG WITJE NODIG.'],
+    },
+    bossen: {
+      moderator: { intro: ['JONGEMAN, DIT IS GEEN MANIER VAN DOEN.', 'EERST JE HANDEN WASSEN.'], verslagen: ['ZO. EN NU NETJES OPRUIMEN.', 'FOEI. NET ALS OPA.'] },
+      klimaatpaus: { intro: ['MENEER, MIJN OVEN BLIJFT OP GAS.', 'BONEN? IK MAAK GEHAKTBALLEN.'], verslagen: ['ZO, EN NU GA IK BAKKEN.', 'OMA HEEFT GELIJK.'] },
+      stikstof: { intro: ['MEVROUW, HEEFT U WEL GEGETEN?', 'NOG EEN FORMULIER? BOUILLON IS BETER.'], verslagen: ['DE BOER LEVERT MIJN MELK.', 'ZO. EN NU EEN BORD SOEP.'] },
+      jetset: { intro: ['ROB, JE STROPDAS ZIT SCHEEF.', 'JONGEMAN, WAAR ZIJN JE MANIEREN?'], verslagen: ['NET ALS OPA: VEEL PRATEN, WEINIG DOEN.', 'EN NU NAAR JE KAMER.'] },
+      brussel: { intro: ['MET DIE PAPIERTJES VEEG IK DE VLOER.', 'FORMULIER 27B? IN JE MANDIEBAK!'], verslagen: ['ZO. DE DOP KAN ERAF.', 'EN NU EEN WAFEL.'] },
+      klaus: { intro: ['KREKELS? IK MAAK GEHAKTBALLETJES!', 'EN DIE ARME KAT KRIJGT OOK NOOIT WAT.'], verslagen: ['MIJN GEHAKT BLIJFT GEHAKT.', 'DIE KAT GAAT MET MIJ MEE.'] },
+      kletsgpt: { intro: ['OPA PRAAT AL GENOEG. EN NU JIJ OOK NOG?', 'LIEVERD, WEET JIJ HOE JE AARDAPPELS SCHILT?'], verslagen: ['ZO. OPA, ZET HEM UIT.', 'OMA HEEFT GELIJK. ZOALS ALTIJD.'] },
+    },
+  },
+};
+// Where each character goes at the end of a level (the naturist forest always ends at its exit):
+//   key = the prop, bord = the sign above it, tekst = when you get there,
+//   dx = where the character stands next to the prop, zak = how far down (sitting),
+//   voor = the prop is drawn in front of the character (hides the legs)
+const DOELEN = {
+  opa: { key: 'computer', bord: 'PLAATS REACTIE', tekst: 'REACTIE GEPLAATST!', anim: 'opa-rage', dx: -14, zak: 0, voor: false },
+  snor: { key: 'werkbank', bord: 'BIERTJE', tekst: 'PROOST.', anim: 'opa-klaar', dx: -8, zak: 0, voor: true },
+  amazone: { key: 'knuffelboom', bord: 'BOOM KNUFFELEN', tekst: 'BOOMKNUFFEL!', anim: 'opa-klaar', dx: -17, zak: 0, voor: false },
+  oma: { key: 'picknick', bord: 'AAN TAFEL!', tekst: 'EET SMAKELIJK!', anim: 'opa-klaar', dx: 0, zak: 4, voor: true },
+};
+for (const [key, d] of Object.entries(DOELEN)) SPELERS[key].doel = d;
+
+// Each character's own CAPS LOCK MODE: what they shout when it starts, and the sound per comment
+// (OPA types on his keyboard, the others: see frames 12-15 in tools/make-art.mjs)
+const RAGE = {
+  snor: { start: 'FLEX AAN!!!', geluid: 'slijp' },           // angle grinder, sparks everywhere
+  amazone: { start: 'SOEP ERTEGENAAN!!!', geluid: 'soep' },   // tomato soup, like activists in a museum
+  oma: { start: 'PANNENPROTEST!!!', geluid: 'klang' },       // pollepel on a frying pan
+};
+for (const [key, r] of Object.entries(RAGE)) SPELERS[key].rage = r;
+
+for (const [key, t] of Object.entries(LEVELTEKSTEN)) {
+  const sp = SPELERS[key];
+  sp.thema = t.thema;
+  sp.bos = t.bos;
+  sp.bossen = { ...t.bossen, ...(sp.bossen ?? {}) };
+}

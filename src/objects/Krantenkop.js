@@ -6,7 +6,7 @@ const CFG = VIJANDEN.krantenkop;
 
 // A walking, angry newspaper with a headline above it.
 export class Krantenkop extends Phaser.Physics.Arcade.Sprite {
-  constructor(scene, x, y) {
+  constructor(scene, x, y, kop = null) {
     super(scene, x, y, 'krantenkop', 0);
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -17,12 +17,19 @@ export class Krantenkop extends Phaser.Physics.Arcade.Sprite {
     this.damage = CFG.damage;
     this.dir = -1;
 
-    this.headline = makeLabel(scene, randomHeadline(), {
+    this.headline = makeLabel(scene, kop ?? randomHeadline(), {
       bg: COLORS.black, fg: COLORS.pink, border: COLORS.black, font: 'font', maxChars: 16,
     }).setDepth(7).setVisible(false);
 
     this.play('kk-walk');
     this.anims.pause();
+  }
+
+  // start walking straight away (KLETS-GPT's hallucinations)
+  wake() {
+    this.awake = true;
+    this.anims.resume();
+    this.headline.setVisible(true);
   }
 
   update(opa) {

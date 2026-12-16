@@ -6,6 +6,7 @@
 //   ver/midden  parallax background layers
 //   gevaar    the floor hazard (frame in props.png) and what Opa shouts when he steps on it
 //   baas      the boss at the end of the level (null = none, only the random moderator)
+//   chase     true = the naturist forest: no newspapers, escape the forest with the dog
 
 export const THEMES = [
   {
@@ -52,6 +53,34 @@ export const THEMES = [
     midden: 'brussel_midden',
     gevaar: { frame: 6, teksten: ['VERSTRIKT IN DE REGELS!', 'RODE TAPE!', '#@%&!'] },
     baas: 'brussel',
+  },
+  {
+    key: 'bos',
+    naam: 'NATURISTENBOS',
+    tiles: 'tiles_bos',
+    ver: 'bos_ver',
+    midden: 'bos_midden',
+    gevaar: { frame: 7, teksten: ['AU! BRANDNETELS!', 'DAT PRIKT!', '#@%&!'] },
+    baas: null,
+    chase: true,
+  },
+  {
+    key: 'davos',
+    naam: 'DAVOS',
+    tiles: 'tiles_davos',
+    ver: 'davos_ver',
+    midden: 'davos_midden',
+    gevaar: { frame: 8, teksten: ['GLADDE BOEL!', 'MIJN HEUP!', '#@%&!'] },
+    baas: 'klaus',
+  },
+  {
+    key: 'ai',
+    naam: 'DATACENTRUM',
+    tiles: 'tiles_ai',
+    ver: 'ai_ver',
+    midden: 'ai_midden',
+    gevaar: { frame: 9, teksten: ['KABELSALADE!', 'WIE HEEFT DIT AANGESLOTEN?!', '#@%&!'] },
+    baas: 'kletsgpt',
   },
 ];
 

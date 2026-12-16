@@ -60,6 +60,15 @@ export const VIJANDEN = {
     everyMaxMs: 12000,
     firstAfterMs: 6000,
   },
+  naturist: {           // the naturist forest: they don't attack, they just want to chat
+    speed: 40,          // the ones waiting in the forest
+    chaseSpeed: 88,     // the ones running after Opa (Opa walks 110)
+    damage: 10,
+    wakeDistance: 240,
+    hop: 230,
+    spawnEveryMs: 2600, // a new one comes running from behind this often
+    max: 5,             // at most this many chasers at once
+  },
   clickbait: {          // looks like a prize, bites when you get close
     damage: 15, revealDistance: 56, hop: 190, hopSpeed: 85, hopEveryMs: 900,
   },
@@ -121,6 +130,7 @@ export const BOSS = {
   zoneWarnMs: 900,      // the zone flashes this long before it hurts
   zoneMs: 3500,         // then it stays dangerous this long
   zoneDamage: 12,
+  slagboomMs: 3000,     // Klaus van Davos' boom barriers stay down this long
   windForce: 80,        // how hard it pushes Opa (his walking speed is 110, so he can still walk against it)
 };
 
