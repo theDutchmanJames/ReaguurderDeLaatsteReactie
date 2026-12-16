@@ -59,14 +59,14 @@ export const SPELERS = {
     spriteHamer: 'oma_h',
     hudNaam: 'OMA',
     icoon: 'hud_icon_oma',
-    bukken: 'BUKKEN? EEN DAME BUKT NIET, LIEVERD.',
+    bukken: 'BUIG ZELF, TRUT!',
     zitten: 'OMA GAAT EVEN ZITTEN. MET EEN DROOG WITJE.',
     gelijk: 'OMA HEEFT GELIJK. ZOALS ALTIJD.',
     hoedDy: 0,
     wapen: 'pollepel',       // a wooden cooking spoon
     mmm: 'MMM... MIJN EIGEN GEHAKTBALLETJE!',
     // a posh lady: she only complains about Opa, and about manners
-    woorden: ['FOEI!', 'NET ALS OPA!', 'DAT DOET MEN NIET!', 'HOE ONBESCHOFT!', 'OPA, KIJK NOU!', 'NOU NOU!', 'EERST JE BORD LEEG!', 'TOK!'],
+    woorden: ['FOEI!', 'NET ALS OPA!', 'DAT DOET MEN NIET!', 'HOE ONBESCHOFT!', 'OPA, KIJK NOU!', 'NOU NOU!', 'EERST JE BORD LEEG!', 'TOK!', 'IN JE MANDIEBAK!'],
   },
 };
 
