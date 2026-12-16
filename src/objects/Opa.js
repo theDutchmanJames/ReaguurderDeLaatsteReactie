@@ -24,7 +24,7 @@ export class Opa extends Phaser.Physics.Arcade.Sprite {
     this.invulnUntil = 0;
     this.dead = false;
     this.raging = false;
-    this.baseWeapon = speler.wapen; // 'keyboard' (Opa), 'klus' (SNOR) or 'gitaar' (AMAZONE)
+    this.baseWeapon = speler.wapen; // 'keyboard' (Opa), 'klus' (SNOR), 'gitaar' (AMAJOANNE) or 'pollepel' (OMA)
     this.weapon = this.baseWeapon;  // becomes 'hammer' with the banhammer power-up
     this.speedMul = 1;          // coffee makes this > 1
     this.jumpMul = 1;
@@ -137,8 +137,8 @@ export class Opa extends Phaser.Physics.Arcade.Sprite {
 
   // Area in front of Opa that the keyboard hits.
   swingArea() {
-    const [w, h] = this.weapon === 'hammer' ? [42, 44] : this.weapon === 'klus' ? [38, 40] : this.weapon === 'gitaar' ? [36, 40] : [30, 34];
-    const cx = this.x + this.facing * (this.weapon === 'hammer' ? 22 : this.weapon === 'klus' ? 20 : this.weapon === 'gitaar' ? 19 : 16);
+    const [w, h] = this.weapon === 'hammer' ? [42, 44] : this.weapon === 'klus' ? [38, 40] : this.weapon === 'gitaar' ? [36, 40] : this.weapon === 'pollepel' ? [32, 36] : [30, 34];
+    const cx = this.x + this.facing * (this.weapon === 'hammer' ? 22 : this.weapon === 'klus' ? 20 : this.weapon === 'gitaar' ? 19 : this.weapon === 'pollepel' ? 17 : 16);
     return new Phaser.Geom.Rectangle(cx - w / 2, this.body.y - (this.weapon === 'keyboard' ? 6 : 10), w, h);
   }
 

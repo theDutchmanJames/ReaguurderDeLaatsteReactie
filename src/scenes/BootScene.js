@@ -29,6 +29,9 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('amazone', 'assets/sprites/amazone.png', { frameWidth: 48, frameHeight: 48 });
     this.load.spritesheet('amazone_h', 'assets/sprites/amazone_banhammer.png', { frameWidth: 48, frameHeight: 48 });
     this.load.image('hud_icon_amazone', 'assets/ui/hud_icon_amazone.png');
+    this.load.spritesheet('oma', 'assets/sprites/oma.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet('oma_h', 'assets/sprites/oma_banhammer.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.image('hud_icon_oma', 'assets/ui/hud_icon_oma.png');
     this.load.spritesheet('powerups', 'assets/sprites/powerups.png', { frameWidth: 16, frameHeight: 16 });
     this.load.image('aluhoed', 'assets/sprites/aluhoed.png');
     this.load.spritesheet('moderator', 'assets/sprites/moderator.png', { frameWidth: 64, frameHeight: 64 });

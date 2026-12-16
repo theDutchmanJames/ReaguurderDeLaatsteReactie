@@ -15,7 +15,7 @@ import { CHARS, GLYPHS } from './font.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // ---------------------------------------------------------------------------
-// Palette: 46 colours. Greys, black, white and that unmistakable pink, plus outdoor colours.
+// Palette: 49 colours. Greys, black, white and that unmistakable pink, plus outdoor colours.
 // ---------------------------------------------------------------------------
 export const PALETTE = [
   ['K', '#000000', 'zwart'],
@@ -64,6 +64,9 @@ export const PALETTE = [
   ['J', '#a3d65f', 'gras licht'],
   ['M', '#e8423a', 'tulp rood'],
   ['H', '#2a1810', 'haar donkerbruin'],
+  ['X', '#b9a3dc', 'lila'],
+  ['f', '#7d63a8', 'lila donker'],
+  ['b', '#f2e6a0', 'droge witte wijn'],
 ];
 const HEX = Object.fromEntries(PALETTE.map(([k, h]) => [k, h]));
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -234,11 +237,11 @@ function drawKeyboard(img, [x0, y0], [x1, y1]) {
   }
 }
 
-function drawArm(img, [sx, sy], [hx, hy], sleeve = 'O') {
+function drawArm(img, [sx, sy], [hx, hy], sleeve = 'O', hand = 'S') {
   img.line(sx, sy, hx, hy, 'K', 4);
   img.line(sx, sy, hx, hy, sleeve, 2);
   img.rect(hx - 2, hy - 2, 5, 5, 'K');
-  img.rect(hx - 1, hy - 1, 3, 3, 'S');
+  img.rect(hx - 1, hy - 1, 3, 3, hand);
 }
 
 // One entry per animation frame. Coordinates are in 32px body space (+O).
@@ -508,6 +511,92 @@ function drawGitaar(img, hand, [ax, ay], [bx, by]) {
   }
 }
 
+// OMA: a posh lady. Coiffed blonde hair, pearls, a navy blazer with gold
+// buttons and brooch, cream trousers, black pumps, white
+// gloves, a glass of dry white wine in her other hand and a wooden cooking spoon.
+const OMA_HEAD = [
+  '....KKKKKKK.......',
+  '..KKBBBBBBBKK.....',
+  '.KBBYYBBBYYBBK....',
+  'KBYYBBBYYBBBYBK...',
+  'KBBBBYYBBBBYYBBK..',
+  'KyBYYBBBYYBBBSSK..',
+  'KByBBBYYBSSSSSSK..',
+  'KyBBYBBySSSyyySK..',
+  'KBYBByBBSSSSSSSK..',
+  'KyBYBBsSSSKWKSSSK.',
+  '.KyBYBsSSSSSSSSSSK',
+  '.KByByssSSSSSSsSSK',
+  '..KyBBKsSSqSSSSSK.',
+  '..KByKKsSSSSrrrSK.',
+  '...KK.KKsSSSSSSK..',
+  '.......KKsSSSKK...',
+  '.........KKKK.....',
+];
+const OMA_TORSO = [
+  '...KKKKKKKK...',
+  '..KTWLWLWLTK..',
+  '.KTTtWLWLtTTK.',
+  '.KTTTtTTtTTTTK',
+  '.KTTTTtTtTTTTK',
+  '.KTYTTTtTTTTTK',
+  '.KTTTTTtTTTTTK',
+  '.KTTTTTYTTTTTK',
+  '.KTTTTTtTTTTTK',
+  '.KTTTTTYTTTTTK',
+  '.KTTTTTtTTTTTK',
+  '.KTTTTTtTTTTTK',
+  '.KttttttttttK.',
+  '..KKKKKKKKKK..',
+];
+const PUMP = ['.KKKKK..', 'KkkkkkK.', 'KkgkkkKK', '.KKKKKKK'];
+// a glass of dry white wine (only dry white!) held up in a white glove, in front of her coat
+const WIJNGLAS = [
+  'l...l',
+  'lbbbl',
+  'lbbbl',
+  '.lbl.',
+  '..l..',
+  '..l..',
+  '.KWK.',
+  '.lll.',
+];
+const OMA = {
+  head: (img, dy, angry) => img.stamp(OMA_HEAD, O + 7, 3 + dy, { map: angry ? { S: 'F', s: 'z', q: 'F' } : {} }),
+  torso: () => OMA_TORSO,
+  sleeve: 'T',
+  hand: 'W',
+  foot: PUMP,
+  footBack: { k: 'D', g: 'G' },
+  leg: ['L', 'l'],
+  hips: 'L',
+  extra: (img, dy) => img.stamp(WIJNGLAS, O + 11, 20 + dy),
+};
+
+// OMA's weapon: a wooden cooking spoon (pollepel). Handle from the hand, the
+// bowl at the far end. Drawn per pixel so it stays clean at any angle.
+function drawPollepel(img, hand, [ax, ay], [bx, by]) {
+  const [hx, hy] = hand;
+  const da = Math.hypot(ax - hx, ay - hy), db = Math.hypot(bx - hx, by - hy);
+  let [ex, ey] = da > db ? [ax, ay] : [bx, by];
+  let len = Math.hypot(ex - hx, ey - hy) || 1;
+  const ux = (ex - hx) / len, uy = (ey - hy) / len;
+  len = 9;
+  ex = hx + ux * len; ey = hy + uy * len;
+  const px = -uy, py = ux;
+  img.line(hx - ux * 2, hy - uy * 2, ex, ey, 'K', 4);
+  img.line(hx - ux * 2, hy - uy * 2, ex, ey, 'y', 2);
+  const bowl = (a, b, g) => ((a - 2.5) / (3.2 + g)) ** 2 + (b / (2.4 + g)) ** 2 <= 1;
+  for (let y = Math.floor(ey - 9); y <= ey + 9; y++) {
+    for (let x = Math.floor(ex - 9); x <= ex + 9; x++) {
+      const dx = x - ex, dy = y - ey;
+      const a = dx * ux + dy * uy, b = dx * px + dy * py;
+      if (!bowl(a, b, 0.9)) continue;
+      img.px(x, y, bowl(a, b, 0) ? (b < -0.8 ? 'B' : b > 1 ? 'w' : 'y') : 'K');
+    }
+  }
+}
+
 function drawOpaFrame(f, weapon = 'keyboard', ch = OPA) {
   const img = new Img(48, 48);
   const dy = f.dy;
@@ -524,13 +613,15 @@ function drawOpaFrame(f, weapon = 'keyboard', ch = OPA) {
     ? drawHammer(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
     : weapon === 'klus' ? drawKlushamer(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
     : weapon === 'gitaar' ? drawGitaar(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
+    : weapon === 'pollepel' ? drawPollepel(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
     : drawKeyboard(img, P(f.kb[0]), P(f.kb[1]));
   if (f.kbBehind) drawWeapon();
   img.stamp(ch.torso(), O + 9 + (ch.torsoDx ?? 0), 17 + dy);
   ch.head(img, dy, f.face === 'angry');
   if (!f.kbBehind) drawWeapon();
-  if (f.hand2) drawArm(img, [O + 15, 20 + dy], P(f.hand2), ch.sleeve);
-  drawArm(img, [O + 18, 20 + dy], P(f.hand), ch.sleeve);
+  if (!f.hand2) ch.extra?.(img, dy);   // e.g. OMA's wine glass in her other hand
+  if (f.hand2) drawArm(img, [O + 15, 20 + dy], P(f.hand2), ch.sleeve, ch.hand);
+  drawArm(img, [O + 18, 20 + dy], P(f.hand), ch.sleeve, ch.hand);
   f.extra?.(img);
   return img;
 }
@@ -553,6 +644,16 @@ function makeAmazone() {
   const hammer = new Img(48 * 12, 48);
   OPA_FRAMES.slice(0, 12).forEach((f, i) => hammer.blit(drawOpaFrame(f, 'hammer', AMAZONE), i * 48, 0));
   hammer.save('sprites/amazone_banhammer.png');
+}
+
+function makeOma() {
+  const sheet = new Img(48 * OPA_FRAMES.length, 48);
+  // the spoon in all poses; CAPS LOCK frames (12-15) keep a plain keyboard for typing
+  OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f, i >= 12 ? 'keyboard' : 'pollepel', OMA), i * 48, 0));
+  sheet.save('sprites/oma.png');
+  const hammer = new Img(48 * 12, 48);
+  OPA_FRAMES.slice(0, 12).forEach((f, i) => hammer.blit(drawOpaFrame(f, 'hammer', OMA), i * 48, 0));
+  hammer.save('sprites/oma_banhammer.png');
 }
 
 function makeSnor() {
@@ -1940,6 +2041,11 @@ function makeHudIcon() {
   ama.rect(0, 0, 20, 20, 'P');
   ama.stamp(AMAZONE_HEAD, 0, 0);
   ama.save('ui/hud_icon_amazone.png');
+
+  const oma = new Img(20, 20);
+  oma.rect(0, 0, 20, 20, 'P');
+  oma.stamp(OMA_HEAD, 1, 1);
+  oma.save('ui/hud_icon_oma.png');
 }
 
 // App icon for the browser tab and the iPad home screen: Opa's pink stencil
@@ -2005,6 +2111,7 @@ console.log('Reaguurder art:');
 makeOpa();
 makeSnor();
 makeAmazone();
+makeOma();
 makeTiles();
 makeProps();
 makeParticles();

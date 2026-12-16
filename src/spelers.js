@@ -7,6 +7,7 @@
 //   zitten                 game over line
 //   gelijk                 title of the finale screen
 //   hoedDy                 how much higher the tin-foil hat sits on his head
+//   mmm                    what they say when eating oma's gehaktballetje (optional)
 
 export const SPELERS = {
   opa: {
@@ -50,6 +51,22 @@ export const SPELERS = {
     hoedDy: -1,
     wapen: 'gitaar',         // an acoustic guitar, swung like an axe
     woorden: ['TJOENG!', 'ROCK ON!', 'POWERAKKOORD!', 'AAAIIIII!', 'NEE DUS!', 'DAT DACHT IK NIET!'],
+  },
+  oma: {
+    key: 'oma',
+    naam: 'OMA',
+    sprite: 'oma',
+    spriteHamer: 'oma_h',
+    hudNaam: 'OMA',
+    icoon: 'hud_icon_oma',
+    bukken: 'BUKKEN? EEN DAME BUKT NIET, LIEVERD.',
+    zitten: 'OMA GAAT EVEN ZITTEN. MET EEN DROOG WITJE.',
+    gelijk: 'OMA HEEFT GELIJK. ZOALS ALTIJD.',
+    hoedDy: 0,
+    wapen: 'pollepel',       // a wooden cooking spoon
+    mmm: 'MMM... MIJN EIGEN GEHAKTBALLETJE!',
+    // a posh lady: she only complains about Opa, and about manners
+    woorden: ['FOEI!', 'NET ALS OPA!', 'DAT DOET MEN NIET!', 'HOE ONBESCHOFT!', 'OPA, KIJK NOU!', 'NOU NOU!', 'EERST JE BORD LEEG!', 'TOK!'],
   },
 };
 

@@ -106,6 +106,7 @@ class Geluid {
       case 'zwiep': N({ dur: 0.14, vol: 0.7, type: 'bandpass', freq: 2200, freqEnd: 600 }); break;
       case 'scheur': N({ dur: 0.18, vol: 0.35, type: 'highpass', freq: 1500, freqEnd: 4000 }); N({ dur: 0.08, vol: 0.2, at: 0.05, freq: 3000 }); break;
       case 'plat': S({ type: 'sine', freq: 160, freqEnd: 50, dur: 0.18, vol: 0.5 }); N({ dur: 0.08, vol: 0.2, type: 'lowpass', freq: 600 }); break;
+      case 'tok': S({ type: 'triangle', freq: 900, freqEnd: 500, dur: 0.07, vol: 0.35 }); S({ type: 'triangle', freq: 600, freqEnd: 350, dur: 0.09, vol: 0.25, at: 0.06 }); N({ dur: 0.03, vol: 0.12, type: 'bandpass', freq: 1800 }); break;
       case 'toet': S({ type: 'square', freq: 660, dur: 0.12, vol: 0.18 }); S({ type: 'square', freq: 660, dur: 0.16, vol: 0.18, at: 0.18 }); break;
       case 'tjoeng': for (const f of [110, 165, 220]) S({ type: 'sawtooth', freq: f, freqEnd: f * 0.97, dur: 0.45, vol: 0.12, filter: 1800, vibrato: 4 }); N({ dur: 0.04, vol: 0.15, type: 'highpass', freq: 2500 }); break;
       case 'bonk': S({ type: 'square', freq: 200, freqEnd: 60, dur: 0.16, vol: 0.3 }); N({ dur: 0.05, vol: 0.2, type: 'highpass', freq: 3000 }); S({ type: 'triangle', freq: 1400, dur: 0.08, vol: 0.08, at: 0.02 }); break;

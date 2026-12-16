@@ -320,7 +320,7 @@ export class GameScene extends Phaser.Scene {
 
   wapenGeluid() {
     const w = this.opa.weapon;
-    return w === 'hammer' ? 'ban' : w === 'klus' ? 'bonk' : w === 'gitaar' ? 'tjoeng' : 'scheur';
+    return w === 'hammer' ? 'ban' : w === 'klus' ? 'bonk' : w === 'gitaar' ? 'tjoeng' : w === 'pollepel' ? 'tok' : 'scheur';
   }
 
   // A paywall takes a few hits before it breaks.
@@ -369,7 +369,7 @@ export class GameScene extends Phaser.Scene {
       say('BAKKIE LEUT!');
     } else if (type === 'pil') {
       opa.setBloeddruk(opa.bloeddruk - POWERUPS.pil.minder);
-      say("MMM... OMA'S GEHAKTBALLETJE!");
+      say(this.speler.mmm ?? "MMM... OMA'S GEHAKTBALLETJE!");
     } else if (type === 'eerste') {
       this.eersteUntil = this.time.now + POWERUPS.eerste.ms;
       say('EERSTE!!1!');
