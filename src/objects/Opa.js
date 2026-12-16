@@ -46,7 +46,7 @@ export class Opa extends Phaser.Physics.Arcade.Sprite {
   // ('opa-walk' -> 'snor-walk' for SNOR, and '-h' with the banhammer). Rage has no hammer version.
   anim(name) {
     const n = name.replace(/^opa-/, `${this.speler.key}-`);
-    return this.weapon === 'hammer' && !name.endsWith('-rage') ? `${n}-h` : n;
+    return this.weapon === 'hammer' && !name.endsWith('-rage') && !name.endsWith('-lie') ? `${n}-h` : n;
   }
 
   get onGround() {
@@ -72,6 +72,16 @@ export class Opa extends Phaser.Physics.Arcade.Sprite {
       this.setFlipX(this.facing < 0);
       body.setVelocityX(0);
       this.play(this.anim('opa-rage'), true);
+      return;
+    }
+
+    // VEGAMUTS: hold down to lie down on the road in protest. She stays put
+    // until you let go (no walking, jumping or swinging while lying there).
+    this.lying = !!this.speler.liggen && controls.downHeld && onGround && !stunned && !this.attacking && !this.scoot;
+    if (this.lying) {
+      body.setVelocityX(this.windX);
+      this.setFlipX(this.facing < 0);
+      this.play(this.anim('opa-lie'), true);
       return;
     }
 

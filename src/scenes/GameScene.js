@@ -9,7 +9,7 @@ import { Regeltje } from '../objects/Regeltje.js';
 import { themeVoorRonde } from '../themes.js';
 import { geluid } from '../geluid.js';
 import { THEMA_TOONSOORT } from '../muziek.js';
-import { spelerVan } from '../spelers.js';
+import { spelerVan, kies } from '../spelers.js';
 
 const BAAS_KLASSEN = { moderator: Moderator, klimaatpaus: Klimaatpaus, stikstof: Stientje, jetset: Jetset, brussel: Brussel };
 const SHOT_TEKSTEN = { banwave: 'GEBAND?! IK?!', waarschuwing: 'GELE KAART?!', akkoord: 'KLIMAATAKKOORD?!', formulier: 'VERGUNNING GEWEIGERD?!', boek: 'AAN DE SLAG?!', envelop: 'BLAUWE ENVELOP?!', richtlijn: 'NOG EEN RICHTLIJN?!' };
@@ -356,29 +356,30 @@ export class GameScene extends Phaser.Scene {
   applyPowerup(type) {
     const opa = this.opa;
     const say = (t) => popText(this, opa.x, opa.y - 46, t);
+    // this character's own line for this power-up, if any (one line or a list)
+    const eigenTekst = (standaard) => kies(this.speler.pickups?.[type]?.tekst ?? standaard);
     geluid.sfx(type === 'pil' ? 'mmm' : 'powerup');
     if (type === 'banhammer') {
       opa.weapon = 'hammer';
       this.hammerUntil = this.time.now + POWERUPS.banhammer.ms;
       opa.play(opa.anim('opa-idle'), true);
-      say('BANHAMMER!');
+      say(eigenTekst('BANHAMMER!'));
     } else if (type === 'aluhoedje') {
       opa.hats = POWERUPS.aluhoedje.hits;
-      say('ALUHOEDJE OP!');
+      say(eigenTekst('ALUHOEDJE OP!'));
     } else if (type === 'koffie') {
       opa.speedMul = POWERUPS.koffie.speed;
       opa.jumpMul = POWERUPS.koffie.jump;
       this.koffieUntil = this.time.now + POWERUPS.koffie.ms;
       const eigen = this.speler.pickups?.koffie;
-      if (!eigen) this.steam.start();   // no steam off a glass of wine
-      const t = eigen?.tekst ?? 'BAKKIE LEUT!';
-      say(Array.isArray(t) ? Phaser.Utils.Array.GetRandom(t) : t);   // a list = a random line each time
+      if (!eigen?.frame) this.steam.start();   // steam only off real coffee (not wine, beer or kombucha)
+      say(eigenTekst('BAKKIE LEUT!'));
     } else if (type === 'pil') {
       opa.setBloeddruk(opa.bloeddruk - POWERUPS.pil.minder);
-      say(this.speler.mmm ?? "MMM... OMA'S GEHAKTBALLETJE!");
+      say(kies(this.speler.mmm ?? "MMM... OMA'S GEHAKTBALLETJE!"));
     } else if (type === 'eerste') {
       this.eersteUntil = this.time.now + POWERUPS.eerste.ms;
-      say('EERSTE!!1!');
+      say(eigenTekst('EERSTE!!1!'));
     } else if (type === 'scoot') {
       const v = this.voertuig;
       opa.scoot = true;
@@ -390,7 +391,7 @@ export class GameScene extends Phaser.Scene {
       opa.setOrigin(0.5, (24 + v.lift) / 48);
       opa.body.setOffset(18, 12 + v.lift);
       geluid.sfx(v.geluid ?? 'toet');
-      say(v.tekst);
+      say(kies(v.tekst));
     }
   }
 
@@ -420,7 +421,7 @@ export class GameScene extends Phaser.Scene {
       opa.lift = 0;
       opa.setOrigin(0.5, 0.5);
       opa.body.setOffset(18, 12);
-      popText(this, opa.x, opa.y - 46, this.voertuig.op, 'black');
+      popText(this, opa.x, opa.y - 46, kies(this.voertuig.op), 'black');
     }
     // the scootmobiel (or SNOR's 4x4) rides along under the player
     if (this.scooter.visible) {
@@ -483,6 +484,7 @@ export class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
   startBoss(def) {
     this.bossState = 'fighting';
+    this.bossType = def.type;
     geluid.sfx('baas');
     geluid.muziek('baas', { tempo: def.type === 'brussel' ? 1.15 : 1 });
     const left = def.startCol * TILE, right = left + def.cols * TILE;
@@ -533,6 +535,13 @@ export class GameScene extends Phaser.Scene {
     const banner = makeLabel(this, boss.banner, { bg: COLORS.pink, fg: COLORS.white, border: COLORS.black, scale: 2, maxChars: 30 })
       .setScrollFactor(0).setPosition(WIDTH / 2, 70).setDepth(80);
     this.tweens.add({ targets: banner, alpha: 0.3, duration: 150, yoyo: true, repeat: 6, onComplete: () => banner.destroy() });
+    // a character can have something to say about this boss (VEGAMUTS adores them)
+    const intro = this.speler.bossen?.[def.type]?.intro;
+    if (intro) this.time.delayedCall(1300, () => {
+      if (this.opa.dead || this.bossState !== 'fighting') return;
+      this.bubble?.destroy();
+      this.bubble = new SpeechBubble(this, this.opa, kies(intro), 3000);
+    });
 
     this.bossShots = this.physics.add.group();
     this.physics.add.overlap(this.opa, this.bossShots, (opa, shot) => {
@@ -567,6 +576,8 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(90, 0.004);
     if (Math.random() < 0.35 && !this.boss.dead)
       popText(this, this.boss.x, this.boss.y - 50, Phaser.Utils.Array.GetRandom(this.boss.auwTeksten), 'black');
+    else if (this.speler.bossRaak && Math.random() < 0.5 && !this.boss.dead)
+      popText(this, this.opa.x, this.opa.y - 46, kies(this.speler.bossRaak));   // VEGAMUTS: "SORRY! IK HOU VAN JE!"
     this.registry.set('boss', this.boss.dead ? null : { naam: this.boss.naam, hp: this.boss.hp, max: this.boss.maxHp });
   }
 
@@ -719,7 +730,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(900, () => {
       if (this.opa.dead) return;
       this.bubble?.destroy();
-      this.bubble = new SpeechBubble(this, this.opa, boss.opaTekst, 2500);
+      this.bubble = new SpeechBubble(this, this.opa, kies(this.speler.bossen?.[this.bossType]?.verslagen ?? boss.opaTekst), 2500);
       this.arenaWalls.clear(true, true);
       this.tape.forEach((g) => g.destroy());
       const cam = this.cameras.main;
@@ -894,10 +905,18 @@ export class GameScene extends Phaser.Scene {
     if (!this.levelDone && !this.opa.dead && this.opa.onGround && Math.abs(this.opa.x - this.computer.x) < 16)
       this.finishLevel();
 
+    const lijn = () => kies(this.speler.bukken);   // a list = a random line each time
     if (this.controls.downPressed && !this.opa.dead && !this.opa.raging) {
       this.bubble?.destroy();
-      this.bubble = new SpeechBubble(this, this.opa, this.speler.bukken);
+      this.bubble = new SpeechBubble(this, this.opa, lijn());
       geluid.sfx('mopper');
+      this.nextProtest = time + 3500;
+    }
+    // still lying there in protest: another slogan every few seconds
+    if (this.opa.lying && time > this.nextProtest) {
+      this.bubble?.destroy();
+      this.bubble = new SpeechBubble(this, this.opa, lijn());
+      this.nextProtest = time + 3500;
     }
     this.bubble?.update();
 

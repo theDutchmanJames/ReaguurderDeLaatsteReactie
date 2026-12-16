@@ -4,7 +4,7 @@ import { touchState } from '../controls.js';
 import { Menu } from '../menu.js';
 import { lees, nieuwRecord } from '../opslag.js';
 import { geluid } from '../geluid.js';
-import { spelerVan } from '../spelers.js';
+import { spelerVan, kies } from '../spelers.js';
 
 // HUD on top of the game, styled after the site's black header bar.
 export class UIScene extends Phaser.Scene {
@@ -217,7 +217,7 @@ export class UIScene extends Phaser.Scene {
     const panel = this.add.rectangle(px, py, pw, ph, COLORS.black).setOrigin(0).setStrokeStyle(1, COLORS.white);
     const head = this.add.rectangle(px, py, pw, 22, COLORS.pink).setOrigin(0);
     const title = pixelText(this, WIDTH / 2, py + 4, 'HARTVERZAKKING!', { scale: 2, origin: 0.5 });
-    const l1 = pixelText(this, WIDTH / 2, py + 30, this.speler.zitten, { origin: 0.5 });
+    const l1 = this.goZitten = pixelText(this, WIDTH / 2, py + 30, kies(this.speler.zitten), { origin: 0.5 });
     this.goKranten = pixelText(this, WIDTH / 2, py + 43, '', { color: COLORS.pink, origin: 0.5 });
     this.goRecord = pixelText(this, WIDTH / 2, py + 55, '', { color: COLORS.white, origin: 0.5 });
     c.add([dim, panel, head, title, l1, this.goKranten, this.goRecord]);
@@ -233,6 +233,7 @@ export class UIScene extends Phaser.Scene {
     this.gameOverPanel.setVisible(!!on);
     this.gameOverMenu.setVisible(!!on);
     if (!on) return;
+    this.goZitten.setText(kies(this.speler.zitten));   // a new line every game over (if it is a list)
     this.togglePause(false);
     const totaal = this.registry.get('duimpjes');
     this.goKranten.setText(`RONDE ${this.registry.get('ronde')} - ${this.registry.get('kranten')} KRANTEN - ${totaal} DUIMPJES`);
@@ -269,7 +270,7 @@ export class UIScene extends Phaser.Scene {
     this.levelDonePanel.setVisible(!!d);
     if (!d) return;
     const tijd = `${Math.floor(d.secs / 60)}:${String(d.secs % 60).padStart(2, '0')}`;
-    this.ldTitle.setText(d.finale ? this.speler.gelijk : 'REACTIE GEPLAATST!');
+    this.ldTitle.setText(d.finale ? kies(this.speler.gelijk) : 'REACTIE GEPLAATST!');
     this.ldLines[0].setText(d.finale ? `BRUSSEL VERSLAGEN IN ${tijd}! NOG EEN RONDJE?` : `RONDE ${d.ronde} UITGESPEELD IN ${tijd}`);
     this.ldLines[1].setText(`KRANTEN VERSCHEURD: ${d.kranten}`);
     this.ldLines[2].setText(this.registry.get('nieuwRecord') ? `TOTAAL: ${d.totaal} - NIEUW RECORD!` : `TOTAAL: ${d.totaal} DUIMPJES`);

@@ -29,6 +29,7 @@ export class Controls {
     this.jumpHeld = jump;
     this.jumpPressed = jump && !this.prevJump;
     this.attackPressed = attack && !this.prevAttack;
+    this.downHeld = down;
     this.downPressed = down && !this.prevDown;
     this.ragePressed = rage && !this.prevRage;
     this.prevRage = rage;

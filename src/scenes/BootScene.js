@@ -113,6 +113,7 @@ export class BootScene extends Phaser.Scene {
       a('fall', [7], 1);
       a('attack', [8, 9, 10], sp.wapen === 'klus' || sp.wapen === 'bord' ? 14 : 16, 0);
       a('hurt', [11], 1);
+      if (sp.liggen) a('lie', [16, 17], 2);   // VEGAMUTS: lying down in protest
       a('rage', [12, 13, 14, 15], 14);
       const h = (name, frames, frameRate, repeat = -1) =>
         this.anims.create({ key: `${sp.key}-${name}-h`, frames: this.anims.generateFrameNumbers(sp.spriteHamer, { frames }), frameRate, repeat });

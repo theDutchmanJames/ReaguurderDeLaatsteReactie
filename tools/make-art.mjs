@@ -661,6 +661,7 @@ function drawOpaFrame(f, weapon = 'keyboard', ch = OPA) {
     : weapon === 'gitaar' ? drawGitaar(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
     : weapon === 'pollepel' ? drawPollepel(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
     : weapon === 'bord' ? drawBord(img, P(f.hand), P(f.kb[0]), P(f.kb[1]))
+    : weapon === 'geen' ? null
     : drawKeyboard(img, P(f.kb[0]), P(f.kb[1]));
   if (f.kbBehind) drawWeapon();
   img.stamp(ch.torso(), O + 9 + (ch.torsoDx ?? 0), 17 + dy);
@@ -683,8 +684,47 @@ function makeOpa() {
   hammer.save('sprites/opa_banhammer.png');
 }
 
+// Rotate a 48x48 frame 90 degrees counter-clockwise (lossless for pixel art):
+// a standing figure facing right ends up lying on its back, head on the left.
+function rotateCCW(src) {
+  const out = new Img(src.w, src.h);
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
+    const i = (y * src.w + x) * 4;
+    if (!src.d[i + 3]) continue;
+    out.d.set(src.d.subarray(i, i + 4), ((src.w - 1 - x) * out.w + y) * 4);
+  }
+  return out;
+}
+
+// VEGAMUTS lying down on the road in protest, holding her sign up.
+// Frame 1 has the sign raised a bit higher (chanting).
+function drawProtestLiggen(raise) {
+  const stand = drawOpaFrame(OPA_FRAMES[0], 'geen', AMAZONE);
+  const lying = rotateCCW(stand);
+  // find her lowest pixel and move her down onto the floor
+  let bottom = 0;
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (lying.d[(y * 48 + x) * 4 + 3]) bottom = y;
+  const img = new Img(48, 48);
+  img.blit(lying, 0, 47 - bottom);
+  // the protest sign held up from her chest: an upright stick with the board on top
+  const hx = 22;
+  const top = 18 - raise;
+  img.line(hx, 44, hx, top + 10, 'K', 4);
+  img.line(hx, 44, hx, top + 10, 'y', 2);
+  img.rect(hx - 2, 41, 5, 4, 'K'); img.rect(hx - 1, 42, 3, 2, 'L');          // her hand on the stick
+  img.box(hx - 9, top, 19, 11, 'W');
+  img.rect(hx - 8, top + 9, 17, 1, 'L');
+  for (const [y, from, to] of [[top + 3, -6, 6], [top + 6, -5, 4]]) {
+    for (let x = from; x <= to; x++) if ((x + y) % 3) img.px(hx + x, y, 'M');
+  }
+  img.px(hx + 6, top + 6, 'M');
+  return img;
+}
+
 function makeAmazone() {
-  const sheet = new Img(48 * OPA_FRAMES.length, 48);
+  const sheet = new Img(48 * (OPA_FRAMES.length + 2), 48);
+  sheet.blit(drawProtestLiggen(0), 48 * 16, 0);
+  sheet.blit(drawProtestLiggen(2), 48 * 17, 0);
   // the protest sign in all poses; CAPS LOCK frames (12-15) keep a plain keyboard for typing
   OPA_FRAMES.forEach((f, i) => sheet.blit(drawOpaFrame(f, i >= 12 ? 'keyboard' : 'bord', AMAZONE), i * 48, 0));
   sheet.save('sprites/amazone.png');
