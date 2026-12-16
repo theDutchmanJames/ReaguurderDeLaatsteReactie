@@ -76,11 +76,12 @@ js = js.replace(/'(assets\/[^']+\.png)'/g, (_, p) => {
 
 const esc = (s) => s.replace(/<\/script/gi, '<\\/script');
 let html = read('index.html')
+  .replace(/href="(assets\/[^"]+\.png)"/g, (_, p) => `href="data:image/png;base64,${fs.readFileSync(path.join(ROOT, p)).toString('base64')}"`)
   .replace(/<link rel="stylesheet" href="css\/style.css">/, () => `<style>\n${read('css/style.css')}</style>`)
   .replace(/<script src="lib\/phaser.min.js"><\/script>/, () => `<script>${esc(read('lib/phaser.min.js'))}</script>`)
   .replace(/<script type="module" src="src\/main.js"><\/script>/, () => `<script>\n(() => {\n${esc(js)}\n})();\n</script>`);
 
-if (/src="(lib|src)\//.test(html) || /href="css\//.test(html)) throw new Error('Something was not inlined');
+if (/src="(lib|src)\//.test(html) || /href="(css|assets)\//.test(html)) throw new Error('Something was not inlined');
 
 const dist = path.join(ROOT, 'dist');
 fs.mkdirSync(dist, { recursive: true });

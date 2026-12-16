@@ -1942,6 +1942,22 @@ function makeHudIcon() {
   ama.save('ui/hud_icon_amazone.png');
 }
 
+// App icon for the browser tab and the iPad home screen: Opa's pink stencil
+// head, scaled up 9x (180x180) and 2x for the tab.
+function makeAppIcon() {
+  const small = new Img(20, 20);
+  small.rect(0, 0, 20, 20, 'P');
+  small.stamp(HEAD, 1, 0, { map: { K: 'P', h: 'W', S: 'W', s: 'W', m: 'W', l: 'W', L: 'W', W: 'P' } });
+  for (const [n, file] of [[9, 'ui/app_icon.png'], [2, 'ui/favicon.png']]) {
+    const big = new Img(20 * n, 20 * n);
+    for (let y = 0; y < 20 * n; y++) for (let x = 0; x < 20 * n; x++) {
+      const i = (Math.floor(y / n) * 20 + Math.floor(x / n)) * 4;
+      big.d.set(small.d.subarray(i, i + 4), (y * 20 * n + x) * 4);
+    }
+    big.save(file);
+  }
+}
+
 function makeTouchButtons() {
   // 0 left, 1 right, 2 jump, 3 attack, 4 CAPS LOCK (rage)
   const img = new Img(120, 24);
@@ -2024,4 +2040,5 @@ makeBrussel();
 makeFont();
 makeHudIcon();
 makeTouchButtons();
+makeAppIcon();
 makePaletteFiles();
