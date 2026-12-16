@@ -511,27 +511,29 @@ function drawGitaar(img, hand, [ax, ay], [bx, by]) {
   }
 }
 
-// OMA: a posh lady. Coiffed blonde hair, pearls, a navy blazer with gold
+// OMA: a posh lady. Sleek, shoulder-length chic silver-grey hair, pearls, a navy blazer with gold
 // buttons and brooch, cream trousers, black pumps, white
 // gloves, a glass of dry white wine in her other hand and a wooden cooking spoon.
 const OMA_HEAD = [
   '....KKKKKKK.......',
-  '..KKBBBBBBBKK.....',
-  '.KBBYYBBBYYBBK....',
-  'KBYYBBBYYBBBYBK...',
-  'KBBBBYYBBBBYYBBK..',
-  'KyBYYBBBYYBBBSSK..',
-  'KByBBBYYBSSSSSSK..',
-  'KyBBYBBySSSyyySK..',
-  'KBYBByBBSSSSSSSK..',
-  'KyBYBBsSSSKWKSSSK.',
-  '.KyBYBsSSSSSSSSSSK',
-  '.KByByssSSSSSSsSSK',
-  '..KyBBKsSSqSSSSSK.',
-  '..KByKKsSSSSrrrSK.',
-  '...KK.KKsSSSSSSK..',
-  '.......KKsSSSKK...',
-  '.........KKKK.....',
+  '..KKlLWWLLlKK.....',
+  '.KlLWWLLLLLLlK....',
+  'KlLLlllLLLLWLlK...',
+  'KlLlllllLLLLLllK..',
+  'KlLlllllllllSSlK..',
+  'KllLlllllSSSSSSK..',
+  'KmlLlllmSSSmmmSK..',
+  'KmlLllmlSSSSSSSK..',
+  'KgmlLlmsSSKWKSSSK.',
+  'KmllLlmsSSSSSSSSSK',
+  'KgmlLlmssSSSSSsSSK',
+  'KmllLlmKsSqSSSSSK.',
+  'KgmlLlmKsSSSrrrSK.',
+  'KmllLlmKKsSSSSSK..',
+  '.KgmLlmK.KsSSSK...',
+  '.KmlLlK...KKKK....',
+  '..KmlK............',
+  '...KK.............',
 ];
 const OMA_TORSO = [
   '...KKKKKKKK...',
