@@ -861,7 +861,9 @@ export class GameScene extends Phaser.Scene {
     this.paperBurst.explode(10, k.x, k.y - 10);
     geluid.sfx('scheur');
     this.addWoede(WOEDE.perKill.stapel);
-    if (withWord) popText(this, k.x, k.y - 40, Phaser.Utils.Array.GetRandom(SCHELDWOORDEN));
+    // the same shouts as for the newspapers: each character their own (VEGAMUTS is happy)
+    const woorden = this.opa.weapon === 'hammer' ? BAN_WOORDEN : this.speler.woorden ?? SCHELDWOORDEN;
+    if (withWord) popText(this, k.x, k.y - 40, Phaser.Utils.Array.GetRandom(woorden));
     this.cameras.main.shake(80, 0.003);
     this.registry.inc('kranten', 1);
     this.tweens.add({
