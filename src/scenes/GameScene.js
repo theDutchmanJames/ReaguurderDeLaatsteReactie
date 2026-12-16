@@ -371,7 +371,8 @@ export class GameScene extends Phaser.Scene {
       this.koffieUntil = this.time.now + POWERUPS.koffie.ms;
       const eigen = this.speler.pickups?.koffie;
       if (!eigen) this.steam.start();   // no steam off a glass of wine
-      say(eigen?.tekst ?? 'BAKKIE LEUT!');
+      const t = eigen?.tekst ?? 'BAKKIE LEUT!';
+      say(Array.isArray(t) ? Phaser.Utils.Array.GetRandom(t) : t);   // a list = a random line each time
     } else if (type === 'pil') {
       opa.setBloeddruk(opa.bloeddruk - POWERUPS.pil.minder);
       say(this.speler.mmm ?? "MMM... OMA'S GEHAKTBALLETJE!");

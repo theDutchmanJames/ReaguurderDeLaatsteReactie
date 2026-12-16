@@ -1324,7 +1324,7 @@ function makeKarretje() {
 }
 
 function makePowerups() {
-  const img = new Img(208, 16);
+  const img = new Img(224, 16);
   // 0 banhammer
   img.line(4, 14, 10, 7, 'K', 4); img.line(4, 14, 10, 7, 'y', 2);
   img.box(6, 1, 9, 9, 'P');
@@ -1426,6 +1426,16 @@ function makePowerups() {
   img.line(kx + 5, 3, kx + 7, 0, 'B', 2); img.rect(kx + 10, 1, 2, 4, 'o'); img.px(kx + 10, 0, 'K');   // bread, wine
   img.rect(kx + 4, 11, 10, 1, 'K');
   img.disc(kx + 5, 13, 1, 'K'); img.disc(kx + 12, 13, 1, 'K');
+  // 13 VEGAMUTS's version of the coffee: a jar of home-brewed kombucha with the
+  // slimy SCOBY floating on top and a cloth tied over the lid
+  const mx = 208;
+  img.box(mx + 3, 3, 10, 12, 'L');                          // glass jar
+  img.rect(mx + 4, 6, 8, 8, 'B');                           // amber kombucha
+  img.rect(mx + 4, 5, 8, 2, 'y'); img.px(mx + 5, 6, 'w'); img.px(mx + 10, 5, 'w');   // the SCOBY
+  img.px(mx + 6, 10, 'Y'); img.px(mx + 9, 12, 'Y'); img.px(mx + 8, 8, 'Y');           // bubbles
+  img.rect(mx + 4, 4, 1, 9, 'W');                           // glass shine
+  img.rect(mx + 2, 1, 12, 3, 'K'); img.rect(mx + 3, 2, 10, 1, 'q');   // cloth over the top
+  img.px(mx + 2, 4, 'q'); img.px(mx + 13, 4, 'q');
   img.save('sprites/powerups.png');
 
   // The hat as worn on Opa's head (16x10), facing right

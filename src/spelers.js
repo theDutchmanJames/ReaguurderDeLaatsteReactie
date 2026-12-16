@@ -8,7 +8,8 @@
 //   gelijk                 title of the finale screen
 //   hoedDy                 how much higher the tin-foil hat sits on his head
 //   mmm                    what they say when eating oma's gehaktballetje (optional)
-//   pickups                their own look for a power-up: { koffie: { frame, tekst } } (optional)
+//   pickups                their own look for a power-up: { koffie: { frame, tekst } } (optional;
+//                          tekst can be a list: then a random line each time)
 //   caps                   their own CAPS LOCK MODE comments (optional; default: src/woorden.js)
 //   voertuig               their own vehicle for the scootmobiel power-up (optional)
 
@@ -106,7 +107,14 @@ export const SPELERS = {
       'NOU LEKKER HOOR, PLANT!!',
     ],
     mmm: 'NOU LEKKER HOOR, PLANT.',
-    pickups: { pil: { frame: 7 }, scoot: { frame: 11 } },   // tofu instead of oma's meatball, a bakfiets
+    pickups: {
+      koffie: {                                                           // home-brewed kombucha instead of coffee
+        frame: 13,
+        tekst: ['KOMBUCHA! MIJN DARMFLORA ZINGT!', 'ZELF GEBROUWEN IN DE BADKUIP!', 'SMAAKT NAAR AZIJN, MAAR HEEL GEZOND!', 'DE SCOBY HEET GERARD.'],
+      },
+      pil: { frame: 7 },                                                  // tofu instead of oma's meatball
+      scoot: { frame: 11 },                                               // her bakfiets
+    },
     // the scootmobiel power-up becomes a bakfiets full of vegetables
     voertuig: {
       key: 'bakfiets', anim: 'bakfiets', lift: 6, dx: 7, geluid: 'bel',
