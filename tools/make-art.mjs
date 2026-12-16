@@ -1165,7 +1165,7 @@ function makeScootmobiel() {
 }
 
 function makePowerups() {
-  const img = new Img(96, 16);
+  const img = new Img(128, 16);
   // 0 banhammer
   img.line(4, 14, 10, 7, 'K', 4); img.line(4, 14, 10, 7, 'y', 2);
   img.box(6, 1, 9, 9, 'P');
@@ -1210,6 +1210,26 @@ function makePowerups() {
   img.disc(sx + 4, 13, 2, 'K'); img.disc(sx + 12, 13, 2, 'K');
   img.px(sx + 4, 13, 'm'); img.px(sx + 12, 13, 'm');
   img.line(sx + 3, 0, sx + 3, 4, 'K', 1); img.rect(sx + 4, 0, 2, 2, 'F');
+  // 6 OMA's version of the coffee: a glass of dry white wine
+  const wx = 96;
+  img.rect(wx + 4, 1, 8, 1, 'K');
+  for (let y = 2; y < 7; y++) { img.px(wx + 3 + Math.floor((y - 2) / 3), y, 'K'); img.px(wx + 12 - Math.floor((y - 2) / 3), y, 'K'); }
+  img.rect(wx + 4, 2, 8, 2, 'L');                    // empty top of the glass
+  img.rect(wx + 4, 4, 8, 3, 'b');                    // dry white wine
+  img.rect(wx + 5, 7, 6, 1, 'K'); img.rect(wx + 5, 6, 6, 1, 'b');
+  img.rect(wx + 6, 8, 4, 1, 'K');
+  img.px(wx + 5, 3, 'W'); img.px(wx + 5, 4, 'W');    // shine
+  img.rect(wx + 7, 9, 2, 4, 'l');                    // stem
+  img.rect(wx + 4, 13, 8, 2, 'K'); img.rect(wx + 5, 13, 6, 1, 'l');
+  // 7 AMAJOANNE's version of the meatball: a block of tofu on a little plate
+  const tx = 112;
+  img.rect(tx + 1, 12, 14, 3, 'K');
+  img.rect(tx + 2, 12, 12, 2, 'W'); img.rect(tx + 3, 14, 10, 1, 'l');
+  img.box(tx + 3, 5, 10, 8, 'L');                    // front face
+  img.rect(tx + 4, 3, 10, 2, 'K'); img.rect(tx + 5, 4, 8, 1, 'W');   // top face
+  img.rect(tx + 13, 4, 1, 8, 'K'); img.rect(tx + 12, 5, 1, 7, 'l');  // side
+  img.px(tx + 6, 8, 'l'); img.px(tx + 9, 7, 'l'); img.px(tx + 8, 10, 'l');  // texture
+  img.px(tx + 12, 2, 'j'); img.px(tx + 13, 1, 'O'); img.px(tx + 13, 2, 'j');   // a leaf of herbs
   img.save('sprites/powerups.png');
 
   // The hat as worn on Opa's head (16x10), facing right

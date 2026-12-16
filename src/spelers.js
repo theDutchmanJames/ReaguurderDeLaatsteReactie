@@ -8,6 +8,7 @@
 //   gelijk                 title of the finale screen
 //   hoedDy                 how much higher the tin-foil hat sits on his head
 //   mmm                    what they say when eating oma's gehaktballetje (optional)
+//   pickups                their own look for a power-up: { koffie: { frame, tekst } } (optional)
 
 export const SPELERS = {
   opa: {
@@ -51,6 +52,8 @@ export const SPELERS = {
     hoedDy: -1,
     wapen: 'gitaar',         // an acoustic guitar, swung like an axe
     woorden: ['TJOENG!', 'ROCK ON!', 'POWERAKKOORD!', 'AAAIIIII!', 'NEE DUS!', 'DAT DACHT IK NIET!'],
+    mmm: 'NOU LEKKER HOOR, PLANT.',
+    pickups: { pil: { frame: 7 } },   // tofu instead of oma's meatball
   },
   oma: {
     key: 'oma',
@@ -65,6 +68,7 @@ export const SPELERS = {
     hoedDy: 0,
     wapen: 'pollepel',       // a wooden cooking spoon
     mmm: 'MMM... MIJN EIGEN GEHAKTBALLETJE!',
+    pickups: { koffie: { frame: 6, tekst: 'EEN DROOG WITJE!' } },   // dry white wine instead of coffee
     // a posh lady: she only complains about Opa, and about manners
     woorden: ['FOEI!', 'NET ALS OPA!', 'DAT DOET MEN NIET!', 'HOE ONBESCHOFT!', 'OPA, KIJK NOU!', 'NOU NOU!', 'EERST JE BORD LEEG!', 'TOK!', 'IN JE MANDIEBAK!'],
   },

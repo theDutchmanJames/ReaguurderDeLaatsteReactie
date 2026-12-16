@@ -131,6 +131,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // --- power-ups ---
+    this.speler = spelerVan(this.registry);
     this.pickups = level.powerups.map((p) => new Pickup(this, p.col * TILE + 8, p.row * TILE + 8, p.type));
     this.hammerUntil = 0;
     this.koffieUntil = 0;
@@ -365,8 +366,9 @@ export class GameScene extends Phaser.Scene {
       opa.speedMul = POWERUPS.koffie.speed;
       opa.jumpMul = POWERUPS.koffie.jump;
       this.koffieUntil = this.time.now + POWERUPS.koffie.ms;
-      this.steam.start();
-      say('BAKKIE LEUT!');
+      const eigen = this.speler.pickups?.koffie;
+      if (!eigen) this.steam.start();   // no steam off a glass of wine
+      say(eigen?.tekst ?? 'BAKKIE LEUT!');
     } else if (type === 'pil') {
       opa.setBloeddruk(opa.bloeddruk - POWERUPS.pil.minder);
       say(this.speler.mmm ?? "MMM... OMA'S GEHAKTBALLETJE!");

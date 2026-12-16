@@ -3,7 +3,8 @@ export const POWER_FRAMES = { banhammer: 0, aluhoedje: 1, koffie: 2, pil: 3, eer
 
 export class Pickup extends Phaser.GameObjects.Image {
   constructor(scene, x, y, type) {
-    super(scene, x, y, 'powerups', POWER_FRAMES[type]);
+    // a character can have its own version (OMA: white wine instead of coffee)
+    super(scene, x, y, 'powerups', scene.speler?.pickups?.[type]?.frame ?? POWER_FRAMES[type]);
     scene.add.existing(this);
     this.type = type;
     this.setDepth(7);

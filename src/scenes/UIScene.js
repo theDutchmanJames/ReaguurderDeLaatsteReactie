@@ -44,7 +44,8 @@ export class UIScene extends Phaser.Scene {
 
     // active power-ups, just under the top bar
     this.powerSlots = ['hammer', 'koffie', 'eerste', 'scoot', 'hoed'].map((key, i) => {
-      const icon = this.add.image(0, 0, 'powerups', [0, 2, 4, 5, 1][i]).setOrigin(0);
+      const frame = key === 'koffie' ? speler.pickups?.koffie?.frame ?? 2 : [0, 2, 4, 5, 1][i];
+      const icon = this.add.image(0, 0, 'powerups', frame).setOrigin(0);
       const barBg = this.add.rectangle(0, 17, 16, 3, COLORS.black).setOrigin(0);
       const bar = this.add.rectangle(0, 18, 16, 1, COLORS.pink).setOrigin(0);
       const count = pixelText(this, 17, 9, '', { color: COLORS.white });
