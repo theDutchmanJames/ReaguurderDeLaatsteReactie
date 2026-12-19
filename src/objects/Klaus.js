@@ -14,6 +14,7 @@ export const KLAUS_QUOTES = [
 // Attacks: cricket burgers, boom barriers left and right of Opa, a private jet dropping
 // flyers, and walking at Opa. Emits: 'quote', 'throw', 'slagbomen' (x), 'jet', 'defeated'.
 export class Klaus extends Phaser.Physics.Arcade.Sprite {
+  static MUZIEK = 'complot';   // his own song (see muziek.js)
   static HP = 13;
 
   constructor(scene, x, y, arena, hp) {

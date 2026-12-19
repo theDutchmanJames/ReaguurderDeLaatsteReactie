@@ -11,6 +11,7 @@ export const GPT_QUOTES = [
 // Attacks: hallucinated newspapers, a deepfake of the player, CAPTCHA rain, and gliding at Opa.
 // Emits: 'quote', 'hallu' (x), 'deepfake' (x), 'captcha', 'defeated'.
 export class KletsGPT extends Phaser.Physics.Arcade.Sprite {
+  static MUZIEK = 'hardrock';   // its own song (see muziek.js)
   static HP = 15;
 
   constructor(scene, x, y, arena, hp) {
@@ -120,8 +121,8 @@ export class KletsGPT extends Phaser.Physics.Arcade.Sprite {
     this.setFrame(6);
     this.body.setVelocity(0, 0);
     this.body.checkCollision.none = true;
-    this.emit('quote', 'HET SPIJT ME, OPA. IK HEB ME VERGIST.');
     this.scene.tweens.add({ targets: this, scaleY: 0.05, scaleX: 1.3, alpha: 0, delay: 900, duration: 500, ease: 'Cubic.easeIn', onComplete: () => this.destroy() });
     this.emit('defeated');
+    this.emit('quote', 'HET SPIJT ME, OPA. IK HEB ME VERGIST.');
   }
 }

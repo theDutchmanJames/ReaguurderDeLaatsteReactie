@@ -121,6 +121,7 @@ class Geluid {
       case 'mmm': S({ type: 'sine', freq: 170, freqEnd: 210, dur: 0.8, vol: 0.35, attack: 0.08, vibrato: 6, filter: 900 }); S({ type: 'sawtooth', freq: 85, freqEnd: 105, dur: 0.8, vol: 0.08, attack: 0.08, filter: 500 }); break;
       case 'caps': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => S({ type: 'sawtooth', freq: f, dur: 0.08, vol: 0.2, at: i * 0.04, filter: 3000 })); break;
       case 'slijp': N({ dur: 0.26, vol: 0.3, type: 'bandpass', freq: 3200, freqEnd: 2600 }); S({ type: 'sawtooth', freq: 820, dur: 0.26, vol: 0.05, filter: 2500 }); break;
+      case 'krekels': for (let k = 0; k < 5; k++) for (let j = 0; j < 3; j++) S({ type: 'triangle', freq: 4200, dur: 0.035, vol: 0.10, at: k * 0.42 + j * 0.06 }); break;
       case 'soep': N({ dur: 0.16, vol: 0.35, type: 'lowpass', freq: 1400, freqEnd: 300 }); S({ type: 'sine', freq: 300, freqEnd: 120, dur: 0.1, vol: 0.15 }); break;
       case 'megafoon': S({ type: 'square', freq: 240, freqEnd: 300, dur: 0.12, vol: 0.12, filter: 1400, vibrato: 12 }); N({ dur: 0.08, vol: 0.08, type: 'bandpass', freq: 1500 }); break;
       case 'klang': S({ type: 'triangle', freq: 1250, dur: 0.22, vol: 0.22 }); S({ type: 'square', freq: 1870, dur: 0.12, vol: 0.06 }); N({ dur: 0.04, vol: 0.2, type: 'highpass', freq: 2500 }); break;
@@ -142,12 +143,21 @@ class Geluid {
   // ---------------------------------------------------------------- music
   muziek(naam, { toonsoort = 0, tempo = 1 } = {}) {
     if (!this.ok) return;
-    const key = `${naam}/${toonsoort}/${tempo}`;
-    if (this.huidig === key && this.timer) return;
-    this.stopMuziek();
     const song = MUZIEK[naam];
+    // a sound file has no key or tempo: the same song just keeps playing (level -> boss -> level)
+    const key = song?.bestand ? naam : `${naam}/${toonsoort}/${tempo}`;
+    if (this.huidig === key && (this.timer || this.bron)) return;
+    this.stopMuziek();
     if (!song) return;
     this.huidig = key;
+    if (song.bestand) {
+      this.laad(naam).then((buf) => {
+        if (this.huidig !== key) return;                 // something else started in the meantime
+        if (!buf) { this.muziek(song.reserve ?? 'level'); return; }   // file missing
+        this.speelBestand(song, buf);
+      });
+      return;
+    }
     this.song = song; this.shift = toonsoort;
     this.stepDur = 60 / (song.bpm * tempo) / 2;          // eighth notes
     this.step = 0;
@@ -156,7 +166,37 @@ class Geluid {
     this.timer = setInterval(() => this.plan(), 25);
   }
 
+  // Load a song that is a sound file (once). Call it early, so it's ready when it's needed.
+  laad(naam) {
+    const song = MUZIEK[naam];
+    if (!this.ok || !song?.bestand) return Promise.resolve(null);
+    this.bestanden ??= {};
+    return this.bestanden[naam] ??= (async () => {
+      const url = song.bestand;
+      // in the single-file version the song is inside the page as a data: address
+      const data = url.startsWith('data:')
+        ? Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer
+        : await (await fetch(url)).arrayBuffer();
+      return await new Promise((ok, fout) => this.ctx.decodeAudioData(data, ok, fout));
+    })().catch((e) => { console.warn('Muziek laden mislukt:', naam, e); return null; });
+  }
+
+  speelBestand(song, buf) {
+    const c = this.ctx, bron = c.createBufferSource(), g = c.createGain();
+    bron.buffer = buf;
+    bron.loop = true; bron.loopStart = song.lusVan; bron.loopEnd = song.lusTot;
+    g.gain.value = song.volume ?? 0.5;
+    bron.connect(g).connect(this.musicBus);
+    bron.start(0, song.begin ?? 0);
+    this.bron = bron; this.bronGain = g;
+  }
+
   stopMuziek() {
+    if (this.bron) {   // short fade, so it doesn't click
+      this.bronGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+      this.bron.stop(this.ctx.currentTime + 0.3);
+      this.bron = null;
+    }
     clearInterval(this.timer);
     this.timer = null;
     this.huidig = null;
@@ -178,7 +218,12 @@ class Geluid {
         const f = n && freqOf(n, this.shift);
         if (f) this.tone({ freq: f, dur: this.stepDur * len(arr) * 0.95, at, bus: this.musicBus, ...opts });
       };
-      play(s.lead, { type: 'square', vol: 0.11, filter: 3500 });
+      const dromerig = i < (s.dromerigTot ?? 0);
+      play(s.lead, { type: 'square', vol: 0.11, filter: 3500, vibrato: dromerig ? 3 : 0 });
+      if (dromerig) {   // echo of the lead
+        play(s.lead, { type: 'square', vol: 0.04, filter: 1800, at: at + 3 * this.stepDur });
+        play(s.lead, { type: 'square', vol: 0.018, filter: 1200, at: at + 6 * this.stepDur });
+      }
       play(s.bas, { type: 'triangle', vol: 0.3 });
       if (s.akkoord) play(s.akkoord, { type: 'square', vol: 0.05, filter: 1800 });
       const d = s.drums[i % s.drums.length];

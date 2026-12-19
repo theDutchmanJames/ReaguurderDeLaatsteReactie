@@ -47,7 +47,7 @@ export function generateLevel(rng, ronde, opts = {}) {
   }
 
   // bosses: [{ startCol, cols, type }] in the order Opa meets them
-  const level = { blocks: [], platforms: [], enemies: [], vijanden: [], muren: [], stacks: [], lego: [], powerups: [], naturisten: [], pieces: [], cols: 0, endCol: 0, bosses: [] };
+  const level = { blocks: [], platforms: [], enemies: [], vijanden: [], muren: [], stacks: [], lego: [], powerups: [], naturisten: [], masten: [], banden: [], pieces: [], cols: 0, endCol: 0, bosses: [] };
 
   // The moderator: random rounds, random place (between any two pieces, or right before the end)
   // (never in the naturist forest: that level is a chase)
@@ -75,6 +75,11 @@ export function generateLevel(rng, ronde, opts = {}) {
           if ('kcbof'.includes(ch)) level.naturisten.push({ col: x, row: tileRow });
           if ('kcbofwn'.includes(ch)) return;
         }
+        // a theme can have its own enemies (they also replace half of the newspapers)
+        if (opts.soorten?.[ch] && !(ch === 'k' && rng.frac() < 0.5)) {
+          level.vijanden.push({ col: x, row: tileRow, type: opts.soorten[ch] });
+          return;
+        }
         if (ch === 'k') level.enemies.push({ col: x, row: tileRow });
         if (ch === 'c') level.vijanden.push({ col: x, row: tileRow, type: 'clickbait' });
         if (ch === 'b') level.vijanden.push({ col: x, row: tileRow, type: 'liveblog' });
@@ -87,8 +92,21 @@ export function generateLevel(rng, ronde, opts = {}) {
       });
     });
     col += c.rows[0].length + GAP_COLS;
+    if (opts.lockdown && i % 2 === 0) level.masten.push({ col: col - 1 });   // a 5G mast in the gap
   }
   if (bossAt === picked.length) addArena('moderator');
+  // conveyor belts: on stretches of floor without anything solid on it
+  if (opts.banden) {
+    const vol = new Set([...level.blocks.filter((b) => b.row === FLOOR_ROW - 1), ...level.muren].map((b) => b.col));
+    for (const a of level.bosses) for (let c = a.startCol - 1; c <= a.startCol + a.cols; c++) vol.add(c);
+    let begin = START_COLS - 2;
+    for (let c = begin; c <= col; c++) {
+      if (c < col && !vol.has(c) && c - begin < 14) continue;
+      const cols = c - begin;
+      if (cols >= 5 && rng.frac() < opts.bandKans) level.banden.push({ col: begin, cols, dir: rng.frac() < 0.6 ? -1 : 1 });
+      begin = c + 1;
+    }
+  }
   // the theme's own boss always waits at the end, just before the computer
   if (opts.themaBaas) addArena(opts.themaBaas);
   level.endCol = col + 7;

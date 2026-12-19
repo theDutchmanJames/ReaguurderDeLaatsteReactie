@@ -5,6 +5,7 @@ import { lees, bewaar } from '../opslag.js';
 import { geluid } from '../geluid.js';
 import { SPELERS, spelerVan } from '../spelers.js';
 import { TEMPOS } from '../config.js';
+import { themeVoorRonde } from '../themes.js';
 
 // Start screen: title, menu, record, and Opa shaking his fist at the news.
 export class TitleScene extends Phaser.Scene {
@@ -43,8 +44,11 @@ export class TitleScene extends Phaser.Scene {
 
     // menu, on a dark panel so it stands out from the busy attic
     this.add.rectangle(WIDTH / 2 - 40, 158, 236, 146, COLORS.black, 0.8).setStrokeStyle(1, COLORS.pink);
+    const verder = lees('verder', 1);
     const items = [
-      { text: () => 'SPELEN', action: () => this.startGame() },
+      { text: () => (verder > 1 ? 'SPELEN VANAF HET BEGIN' : 'SPELEN'), action: () => this.startGame() },
+      // carry on at the last level you reached (the score starts at 0)
+      ...(verder > 1 ? [{ text: () => `VERDER SPELEN: ${themeVoorRonde(verder).naam} (RONDE ${verder})`, action: () => this.startGame(verder) }] : []),
       {
         text: () => `SPELER: ${spelerVan(reg).naam}`,
         toggle: () => {
@@ -72,7 +76,7 @@ export class TitleScene extends Phaser.Scene {
       { text: () => 'BESTURING', action: () => this.showControls(true) },
       { text: () => 'VOOR OPA', action: () => this.showControls(true, this.voorOpaPanel) },
     ];
-    this.menu = new Menu(this, WIDTH / 2 - 40, 92, items, { spacing: 15 });
+    this.menu = new Menu(this, WIDTH / 2 - 40, verder > 1 ? 90 : 92, items, { spacing: verder > 1 ? 14 : 15 });
     geluid.muziek('titel');
     this.events.once('shutdown', () => geluid.stopMuziek());
 
@@ -98,7 +102,7 @@ export class TitleScene extends Phaser.Scene {
       'LINKS EN RECHTS: LOPEN',
       'PIJL OMHOOG: SPRINGEN',
       'TOETSENBORD: MEPPEN',
-      'ROZE CAPS-KNOP: CAPS LOCK MODE',
+      'ROZE CAPS-KNOP: CAPS LOCK MODE (BLIJF TIKKEN!)',
       '(ALS DE WOEDE-METER VOL IS)',
       'II BOVENIN: PAUZE',
     ] : [
@@ -106,7 +110,7 @@ export class TitleScene extends Phaser.Scene {
       'SPATIE (OF PIJL OMHOOG): SPRINGEN',
       'X: MEPPEN',
       'PIJL OMLAAG: BUKKEN (NOU, NEE)',
-      'Z: CAPS LOCK MODE',
+      'Z: CAPS LOCK MODE (DAN RAMMEN OP Z EN X!)',
       '(ALS DE WOEDE-METER VOL IS)',
       'P OF ESC: PAUZE    M: GELUID AAN/UIT',
     ];
@@ -157,9 +161,9 @@ export class TitleScene extends Phaser.Scene {
     if (on) this.menu.active = false;
   }
 
-  startGame() {
+  startGame(ronde = 1) {
     if (!this.menu.active) return;
-    this.registry.set('ronde', 1);
+    this.registry.set('ronde', ronde);
     this.registry.set('duimpjes', 0);
     this.registry.set('nieuwRecord', false);
     this.scene.start('Game');

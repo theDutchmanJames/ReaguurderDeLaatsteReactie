@@ -46,6 +46,17 @@ const MODULES = [
   'src/objects/Brussel.js',
   'src/objects/Klaus.js',
   'src/objects/KletsGPT.js',
+  'src/objects/Mark.js',
+  'src/objects/Hugo.js',
+  'src/objects/Wappie.js',
+  'src/objects/Boa.js',
+  'src/objects/Wouter.js',
+  'src/objects/Conducteur.js',
+  'src/objects/Koffer.js',
+  'src/objects/Loper.js',
+  'src/objects/Baas.js',
+  'src/objects/Dirk.js',
+  'src/objects/Arjen.js',
   'src/objects/Naturist.js',
   'src/objects/Deepfake.js',
   'src/scenes/BootScene.js',
@@ -78,6 +89,9 @@ js = js.replace(/'(assets\/[^']+\.png)'/g, (_, p) => {
   return `'data:image/png;base64,${b64}'`;
 });
 
+// Inline the sound files too.
+js = js.replace(/'(assets\/[^']+\.mp3)'/g, (_, p) => `'data:audio/mpeg;base64,${fs.readFileSync(path.join(ROOT, p)).toString('base64')}'`);
+
 const esc = (s) => s.replace(/<\/script/gi, '<\\/script');
 let html = read('index.html')
   .replace(/href="(assets\/[^"]+\.png)"/g, (_, p) => `href="data:image/png;base64,${fs.readFileSync(path.join(ROOT, p)).toString('base64')}"`)
@@ -102,7 +116,7 @@ const leesmij = [
   '  Springen ..... spatie (of pijltje omhoog)',
   '  Meppen ....... X  (of spring bovenop een krant: PLAT!)',
   '  Bukken ....... pijltje omlaag (dat gaat opa dus niet doen)',
-  '  CAPS LOCK .... Z, als de WOEDE-meter vol is',
+  '  CAPS LOCK .... Z, als de WOEDE-meter vol is. Ram dan op Z en X: hoe sneller, hoe meer!',
   '  Pauze ........ P of Esc',
   '  Geluid ....... M (aan/uit)',
   '',
@@ -117,9 +131,13 @@ const leesmij = [
   '',
   'Pas op voor DE MODERATOR. Je weet nooit wanneer hij komt...',
   'Op het dorpsplein wacht FRANS DE KLIMAATPAUS,',
-  'in het weiland STIKSTOF-STIENTJE, op het Binnenhof ROB JET-SET',
+  'in het weiland STIKSTOF-STIENTJE, op de trein WOUTER WISSELSTORING,',
+  'op het Binnenhof ROB JET-SET, in Hilversum ARJEN LUIBACH,',
+  'in de LOCKDOWN staat HUGO DE SCHOEN (mep hem als hij danst!),',
   'en in Brussel... BRUSSEL zelf.',
-  'Daarna: het NATURISTENBOS (ontsnap met de hond!), KLAUS VAN DAVOS,',
+  'Daarna: het NATURISTENBOS (ontsnap met de hond!), DOUANIER DIRK op Schiphol',
+  '(mep hem als hij zijn broodje eet!), KLAUS VAN DAVOS,',
+  'TEFLON MARK op de NAVO-top (mep hem als hij zijn appel eet!),',
   'en de grote finale in het datacentrum: KLETS-GPT.',
   '',
 ].join('\r\n');

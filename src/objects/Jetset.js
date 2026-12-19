@@ -15,6 +15,7 @@ export const JETSET_QUOTES = [
 // and flies over Opa with his jetpack dropping blue tax envelopes.
 // Emits: 'quote', 'throw' (x, y, key), 'drop' (x, y, key), 'defeated'.
 export class Jetset extends Phaser.Physics.Arcade.Sprite {
+  static MUZIEK = 'funk';   // his own song (see muziek.js)
   static HP = 14;
 
   constructor(scene, x, y, arena, hp) {

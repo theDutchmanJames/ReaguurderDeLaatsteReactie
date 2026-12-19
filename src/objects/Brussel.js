@@ -15,6 +15,7 @@ export const BRUSSEL_QUOTES = [
 // paper rain from above, and slowly crawling at Opa.
 // Emits: 'quote', 'slam' (x, text), 'split' (x), 'regen', 'defeated'.
 export class Brussel extends Phaser.Physics.Arcade.Sprite {
+  static MUZIEK = 'orgel';   // his own song (see muziek.js)
   static HP = 14;
 
   constructor(scene, x, y, arena, hp) {

@@ -37,7 +37,7 @@ export class UIScene extends Phaser.Scene {
     this.tweens.add({ targets: this.woedePrompt, alpha: 0.2, duration: 220, yoyo: true, repeat: -1 });
 
     // CAPS LOCK MODE banner just under the top bar
-    this.capsBanner = makeLabel(this, 'CAPS LOCK MODE', { bg: COLORS.pink, fg: COLORS.white, border: COLORS.black })
+    this.capsBanner = makeLabel(this, touch ? 'CAPS LOCK: TIK ZO SNEL JE KAN!' : 'CAPS LOCK: RAM OP Z EN X!', { bg: COLORS.pink, fg: COLORS.white, border: COLORS.black, maxChars: 40 })
       .setPosition(WIDTH / 2, 54).setVisible(false);
     this.capsTimer = this.add.rectangle(WIDTH / 2 - this.capsBanner.w / 2, 54 + this.capsBanner.h / 2 + 2, this.capsBanner.w, 2, COLORS.white)
       .setOrigin(0).setVisible(false);
@@ -206,7 +206,7 @@ export class UIScene extends Phaser.Scene {
     this.capsBanner.setVisible(caps);
     this.capsTimer.setVisible(caps);
     if (caps) this.capsTimer.width = Math.round(this.capsBanner.w * v / WOEDE.max);
-    this.rageButton?.setVisible(full);
+    this.rageButton?.setVisible(full || caps);   // during CAPS LOCK MODE you tap it as fast as you can
     if (!full) touchState.rage = false;
   }
 
@@ -289,6 +289,7 @@ export class UIScene extends Phaser.Scene {
       const b = this.add.image(x, y, 'touch', frame).setScale(2).setAlpha(0.55).setDepth(90);
       b.setInteractive({ useHandCursor: false });
       const on = () => { touchState[key] = true; b.setAlpha(0.9); };
+      if (key === 'rage' || key === 'attack') b.on('pointerdown', () => touchState.taps++);   // CAPS LOCK MODE counts taps
       const off = () => { touchState[key] = false; b.setAlpha(0.55); };
       b.on('pointerdown', on).on('pointerover', (p) => p.isDown && on());
       b.on('pointerup', off).on('pointerout', off);

@@ -86,6 +86,49 @@ export class BootScene extends Phaser.Scene {
     this.load.image('ai_midden', 'assets/backgrounds/ai_midden.png');
     this.load.spritesheet('kletsgpt', 'assets/sprites/kletsgpt.png', { frameWidth: 80, frameHeight: 72 });
     this.load.image('captcha', 'assets/sprites/captcha.png');
+    this.load.spritesheet('tiles_navo', 'assets/tiles/navo.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('navo_ver', 'assets/backgrounds/navo_ver.png');
+    this.load.image('navo_midden', 'assets/backgrounds/navo_midden.png');
+    this.load.spritesheet('mark', 'assets/sprites/mark.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.image('nokia', 'assets/sprites/nokia.png');
+    this.load.image('rekening', 'assets/sprites/rekening.png');
+    this.load.spritesheet('tiles_lockdown', 'assets/tiles/lockdown.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('lockdown_ver', 'assets/backgrounds/lockdown_ver.png');
+    this.load.image('lockdown_midden', 'assets/backgrounds/lockdown_midden.png');
+    this.load.spritesheet('wappie', 'assets/sprites/wappie.png', { frameWidth: 24, frameHeight: 30 });
+    this.load.spritesheet('boa', 'assets/sprites/boa.png', { frameWidth: 40, frameHeight: 32 });
+    this.load.spritesheet('zendmast', 'assets/sprites/zendmast.png', { frameWidth: 32, frameHeight: 88 });
+    this.load.spritesheet('wcmuur', 'assets/sprites/wcmuur.png', { frameWidth: 16, frameHeight: 64 });
+    this.load.spritesheet('hugo', 'assets/sprites/hugo.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.image('mondkapje', 'assets/sprites/mondkapje.png');
+    this.load.spritesheet('tiles_ns', 'assets/tiles/ns.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('ns_ver', 'assets/backgrounds/ns_ver.png');
+    this.load.image('ns_midden', 'assets/backgrounds/ns_midden.png');
+    this.load.spritesheet('conducteur', 'assets/sprites/conducteur.png', { frameWidth: 24, frameHeight: 32 });
+    this.load.spritesheet('koffer', 'assets/sprites/koffer.png', { frameWidth: 20, frameHeight: 24 });
+    this.load.spritesheet('poortje', 'assets/sprites/poortje.png', { frameWidth: 16, frameHeight: 64 });
+    this.load.spritesheet('wouter', 'assets/sprites/wouter.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.spritesheet('kofferkar', 'assets/sprites/kofferkar.png', { frameWidth: 40, frameHeight: 26 });
+    this.load.image('boete', 'assets/sprites/boete.png');
+    this.load.image('blad', 'assets/sprites/blad.png');
+    this.load.spritesheet('tiles_schiphol', 'assets/tiles/schiphol.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('band', 'assets/tiles/band.png');
+    this.load.image('schiphol_ver', 'assets/backgrounds/schiphol_ver.png');
+    this.load.image('schiphol_midden', 'assets/backgrounds/schiphol_midden.png');
+    this.load.spritesheet('toerist', 'assets/sprites/toerist.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('scanpoort', 'assets/sprites/scanpoort.png', { frameWidth: 16, frameHeight: 64 });
+    this.load.spritesheet('dirk', 'assets/sprites/dirk.png', { frameWidth: 64, frameHeight: 64 });
+    this.load.image('bak', 'assets/sprites/bak.png');
+    this.load.image('paspoort', 'assets/sprites/paspoort.png');
+    this.load.spritesheet('tiles_npo', 'assets/tiles/npo.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('npo_ver', 'assets/backgrounds/npo_ver.png');
+    this.load.image('npo_midden', 'assets/backgrounds/npo_midden.png');
+    this.load.spritesheet('gast', 'assets/sprites/gast.png', { frameWidth: 24, frameHeight: 32 });
+    this.load.spritesheet('cameraman', 'assets/sprites/cameraman.png', { frameWidth: 40, frameHeight: 32 });
+    this.load.spritesheet('decorstuk', 'assets/sprites/decorstuk.png', { frameWidth: 16, frameHeight: 64 });
+    this.load.spritesheet('arjen', 'assets/sprites/arjen.png', { frameWidth: 80, frameHeight: 64 });
+    this.load.spritesheet('beeld', 'assets/sprites/beeld.png', { frameWidth: 22, frameHeight: 18 });
+    this.load.image('petitie', 'assets/sprites/petitie.png');
     this.load.spritesheet('props', 'assets/sprites/props.png', { frameWidth: 16, frameHeight: 20 });
     this.load.spritesheet('particles', 'assets/sprites/particles.png', { frameWidth: 6, frameHeight: 6 });
     this.load.spritesheet('tiles_zolder', 'assets/tiles/zolder.png', { frameWidth: 16, frameHeight: 16 });
@@ -100,6 +143,7 @@ export class BootScene extends Phaser.Scene {
   create() {
     document.getElementById('laden')?.remove();
     geluid.init(this.game);
+    geluid.laad('rock');   // the first level's song: ready by the time you press SPELEN
 
     // Pixel font from assets/ui/font.png
     const fontData = Phaser.GameObjects.RetroFont.Parse(this, {
@@ -172,6 +216,21 @@ export class BootScene extends Phaser.Scene {
     this.anims.create({ key: 'hond-walk', frames: this.anims.generateFrameNumbers('hond', { frames: [0, 1, 2, 3] }), frameRate: 10, repeat: -1 });
     this.anims.create({ key: 'klaus-idle', frames: this.anims.generateFrameNumbers('klaus', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
     this.anims.create({ key: 'klaus-walk', frames: this.anims.generateFrameNumbers('klaus', { frames: [2, 3] }), frameRate: 6, repeat: -1 });
+    this.anims.create({ key: 'wappie-walk', frames: this.anims.generateFrameNumbers('wappie', { frames: [0, 1, 2, 3] }), frameRate: 8, repeat: -1 });
+    this.anims.create({ key: 'boa-walk', frames: this.anims.generateFrameNumbers('boa', { frames: [0, 1, 2, 3] }), frameRate: 6, repeat: -1 });
+    this.anims.create({ key: 'zendmast', frames: this.anims.generateFrameNumbers('zendmast', { frames: [0, 1] }), frameRate: 2, repeat: -1 });
+    this.anims.create({ key: 'hugo-praat', frames: this.anims.generateFrameNumbers('hugo', { frames: [0, 1] }), frameRate: 4, repeat: -1 });
+    this.anims.create({ key: 'hugo-dans', frames: this.anims.generateFrameNumbers('hugo', { frames: [4, 5, 6, 5] }), frameRate: 7, repeat: -1 });
+    for (const [key, sheet, frames, frameRate] of [
+      ['conducteur-walk', 'conducteur', [0, 1, 2, 3], 7], ['koffer-rol', 'koffer', [0, 1], 10], ['kofferkar', 'kofferkar', [0, 1], 12],
+      ['wouter-idle', 'wouter', [0, 1], 3], ['wouter-walk', 'wouter', [2, 3], 6], ['wouter-wacht', 'wouter', [6, 7], 2],
+      ['toerist-walk', 'toerist', [0, 1, 2, 3], 7], ['gast-walk', 'gast', [0, 1, 2, 3], 8], ['cameraman-walk', 'cameraman', [0, 1, 2, 3], 6],
+      ['dirk-idle', 'dirk', [0, 1], 2], ['dirk-walk', 'dirk', [2, 3], 4], ['dirk-eet', 'dirk', [7, 8], 3],
+      ['arjen-praat', 'arjen', [0, 1], 5], ['arjen-uitleg', 'arjen', [2, 3], 5], ['arjen-flop', 'arjen', [6, 7], 3],
+    ]) this.anims.create({ key, frames: this.anims.generateFrameNumbers(sheet, { frames }), frameRate, repeat: -1 });
+    this.anims.create({ key: 'mark-idle', frames: this.anims.generateFrameNumbers('mark', { frames: [0, 1] }), frameRate: 3, repeat: -1 });
+    this.anims.create({ key: 'mark-fiets', frames: this.anims.generateFrameNumbers('mark', { frames: [2, 3] }), frameRate: 9, repeat: -1 });
+    this.anims.create({ key: 'mark-eten', frames: this.anims.generateFrameNumbers('mark', { frames: [4, 5] }), frameRate: 5, repeat: -1 });
     this.anims.create({ key: 'gpt-idle', frames: this.anims.generateFrameNumbers('kletsgpt', { frames: [0, 1] }), frameRate: 2, repeat: -1 });
     this.anims.create({ key: 'regeltje', frames: this.anims.generateFrameNumbers('regeltje', { frames: [0, 1] }), frameRate: 8, repeat: -1 });
     this.anims.create({ key: 'windmolen', frames: this.anims.generateFrameNumbers('windmolen', { frames: [0, 1, 2] }), frameRate: 14, repeat: -1 });

@@ -1,5 +1,5 @@
 import { TILE, WIDTH, HEIGHT, COLORS, BLOEDDRUK, VIJANDEN, WOEDE, POWERUPS, BOSS, moeilijkheid } from '../config.js';
-import { nieuwRecord } from '../opslag.js';
+import { nieuwRecord, bewaar } from '../opslag.js';
 import { Moderator } from '../objects/Moderator.js';
 import { Klimaatpaus } from '../objects/Klimaatpaus.js';
 import { Stientje } from '../objects/Stientje.js';
@@ -7,6 +7,16 @@ import { Jetset } from '../objects/Jetset.js';
 import { Brussel } from '../objects/Brussel.js';
 import { Klaus } from '../objects/Klaus.js';
 import { KletsGPT } from '../objects/KletsGPT.js';
+import { Mark } from '../objects/Mark.js';
+import { Hugo } from '../objects/Hugo.js';
+import { Wappie } from '../objects/Wappie.js';
+import { Boa } from '../objects/Boa.js';
+import { Wouter } from '../objects/Wouter.js';
+import { Conducteur } from '../objects/Conducteur.js';
+import { Koffer } from '../objects/Koffer.js';
+import { Loper } from '../objects/Loper.js';
+import { Dirk } from '../objects/Dirk.js';
+import { Arjen } from '../objects/Arjen.js';
 import { Naturist } from '../objects/Naturist.js';
 import { Deepfake } from '../objects/Deepfake.js';
 import { Regeltje } from '../objects/Regeltje.js';
@@ -15,8 +25,8 @@ import { geluid } from '../geluid.js';
 import { THEMA_TOONSOORT } from '../muziek.js';
 import { spelerVan, kies } from '../spelers.js';
 
-const BAAS_KLASSEN = { moderator: Moderator, klimaatpaus: Klimaatpaus, stikstof: Stientje, jetset: Jetset, brussel: Brussel, klaus: Klaus, kletsgpt: KletsGPT };
-const SHOT_TEKSTEN = { banwave: 'GEBAND?! IK?!', waarschuwing: 'GELE KAART?!', akkoord: 'KLIMAATAKKOORD?!', formulier: 'VERGUNNING GEWEIGERD?!', boek: 'AAN DE SLAG?!', envelop: 'BLAUWE ENVELOP?!', richtlijn: 'NOG EEN RICHTLIJN?!', krekelburger: 'KREKELS?! IK WIL EEN KROKET!', flyer: 'NIETS BEZITTEN?!', captcha: 'IK BEN GEEN ROBOT!' };
+const BAAS_KLASSEN = { moderator: Moderator, klimaatpaus: Klimaatpaus, stikstof: Stientje, jetset: Jetset, brussel: Brussel, klaus: Klaus, kletsgpt: KletsGPT, mark: Mark, hugo: Hugo, wouter: Wouter, dirk: Dirk, arjen: Arjen };
+const SHOT_TEKSTEN = { banwave: 'GEBAND?! IK?!', waarschuwing: 'GELE KAART?!', akkoord: 'KLIMAATAKKOORD?!', formulier: 'VERGUNNING GEWEIGERD?!', boek: 'AAN DE SLAG?!', envelop: 'BLAUWE ENVELOP?!', richtlijn: 'NOG EEN RICHTLIJN?!', krekelburger: 'KREKELS?! IK WIL EEN KROKET!', flyer: 'NIETS BEZITTEN?!', captcha: 'IK BEN GEEN ROBOT!', nokia: 'HELAAS GEWIST?!', rekening: '5 PROCENT?!', mondkapje: 'MONDKAPJE?!', kofferkar: 'ZELF OPZIJ!', boete: 'EEN BOETE?!', blad: 'BLAADJES?!', bak: 'MIJN SCHENEN!', paspoort: 'DAT IS MIJN PASPOORT NIET!', beeld: 'IK SNAP HET AL!', petitie: 'IK TEKEN NIKS!' };
 // KLETS-GPT's hallucinated newspapers
 const HALLUCINATIES = ['OPA IS EIGENLIJK EEN KOELKAST', 'BRUSSEL BESTAAT NIET', 'DE MAAN IS VAN KAAS, BEVESTIGT ONDERZOEK', 'NEDERLAND WINT HET WK 1974 ALSNOG', 'KROKETTEN GROEIEN AAN BOMEN', 'OMA IS GEBOREN IN 2031'];
 // the naturist forest: what the player says (a character can bring its own lines, see spelers.js)
@@ -69,9 +79,13 @@ export class GameScene extends Phaser.Scene {
     const bossParam = new URLSearchParams(location.search).get('boss');
     const theme = this.theme = themeVoorRonde(ronde);
     this.registry.set('thema', theme.naam);
+    if (ronde > 1) bewaar('verder', ronde);     // for VERDER SPELEN on the start screen
     const opts = bossParam === null ? {} : { boss: bossParam === '1' };
     opts.themaBaas = theme.baas;
     if (theme.chase) opts.chase = true;
+    if (theme.lockdown) opts.lockdown = true;
+    if (theme.soorten) opts.soorten = theme.soorten;
+    if (theme.banden) { opts.banden = true; opts.bandKans = VIJANDEN.band.kans; }
     const level = this.level = generateLevel(new Phaser.Math.RandomDataGenerator([seed]), ronde, opts);
     const worldW = level.cols * TILE;
 
@@ -102,8 +116,10 @@ export class GameScene extends Phaser.Scene {
     this.registry.set('boss', null);
     this.startTime = this.time.now;
 
-    geluid.muziek('level', { toonsoort: THEMA_TOONSOORT[theme.key] ?? 0 });
+    geluid.muziek(theme.muziek ?? 'level', { toonsoort: THEMA_TOONSOORT[theme.key] ?? 0 });
     this.events.once('shutdown', () => geluid.stopMuziek());
+    for (const b of level.bosses) geluid.laad(BAAS_KLASSEN[b.type].MUZIEK);   // a boss with his own song: load it now
+    geluid.laad(themeVoorRonde(ronde + 1).muziek);   // and the next level's song
 
     // --- backgrounds (parallax) ---
     this.bgFar = this.add.tileSprite(0, 0, WIDTH, HEIGHT, theme.ver).setOrigin(0).setScrollFactor(0);
@@ -189,6 +205,16 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.opa, this.solids);
     this.physics.add.collider(this.opa, this.platforms);
     this.physics.add.overlap(this.opa, this.lego, (opa, lego) => {
+      if (theme.gevaar.glad) {                           // wet leaves: off you go
+        if (opa.onGround && !opa.scoot && !opa.dead && this.time.now > this.glijTot + 700) {
+          this.glijTot = this.time.now + 650;
+          this.glijDir = opa.facing;
+          popText(this, opa.x, opa.y - 42, kies(theme.gevaar.teksten), 'black');
+          geluid.sfx('zwiep');
+          this.addWoede(WOEDE.perHurt);
+        }
+        return;
+      }
       if (opa.body.velocity.y >= 0 && opa.hurt(15, lego.x)) {
         this.addWoede(WOEDE.perHurt);
         popText(this, opa.x, opa.y - 42, Phaser.Utils.Array.GetRandom(theme.gevaar.teksten), 'black');
@@ -200,18 +226,18 @@ export class GameScene extends Phaser.Scene {
     this.krantenkoppen = this.physics.add.group();
     for (const e of level.enemies)
       this.krantenkoppen.add(new Krantenkop(this, e.col * TILE + 8, (e.row + 1) * TILE));
-    const SOORTEN = { clickbait: Clickbait, liveblog: Liveblog, opiniestuk: Opiniestuk, factchecker: Factchecker };
+    const SOORTEN = { clickbait: Clickbait, liveblog: Liveblog, opiniestuk: Opiniestuk, factchecker: Factchecker, wappie: Wappie, boa: Boa, conducteur: Conducteur, koffer: Koffer, toerist: Loper, gast: Loper, cameraman: Loper };
     for (const v of level.vijanden)
-      this.krantenkoppen.add(new SOORTEN[v.type](this, v.col * TILE + 8, (v.row + 1) * TILE));
+      this.krantenkoppen.add(new SOORTEN[v.type](this, v.col * TILE + 8, (v.row + 1) * TILE, v.type));
     for (const n of level.naturisten)
       this.krantenkoppen.add(new Naturist(this, n.col * TILE + 8, (n.row + 1) * TILE));
     // paywalls: solid walls that have to be smashed
     this.muren = this.physics.add.staticGroup();
     for (const m of level.muren) {
-      const wall = this.muren.create(m.col * TILE + 8, (m.row + 1) * TILE - 32, 'betaalmuur', 0).setDepth(6);
+      const wall = this.muren.create(m.col * TILE + 8, (m.row + 1) * TILE - 32, theme.muur?.key ?? 'betaalmuur', 0).setDepth(6);
       wall.hp = VIJANDEN.betaalmuur.hp;
       wall.lastHit = 0;
-      wall.label = makeLabel(this, 'BETAALMUUR', { bg: COLORS.pink, fg: COLORS.white, border: COLORS.black, font: 'font' })
+      wall.label = makeLabel(this, theme.muur?.label ?? 'BETAALMUUR', { bg: COLORS.pink, fg: COLORS.white, border: COLORS.black, font: 'font' })
         .setPosition(wall.x, wall.y - 40).setDepth(7);
     }
     this.physics.add.collider(this.opa, this.muren);
@@ -219,6 +245,37 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.krantenkoppen, this.solids);
     this.physics.add.collider(this.krantenkoppen, this.platforms);
     this.physics.add.overlap(this.opa, this.krantenkoppen, (opa, k) => this.touchKrantenkop(opa, k));
+
+    // the lockdown: 5G masts and a curfew
+    this.masten = level.masten.map((m) => {
+      const mast = this.add.sprite(m.col * TILE, FLOOR_ROW * TILE, 'zendmast', 0).setOrigin(0.5, 1).setDepth(4).play('zendmast');
+      mast.hp = VIJANDEN.zendmast.hp;
+      mast.lastHit = 0;
+      return mast;
+    });
+    this.donker = null;
+    this.glijTot = 0;                                    // sliding on wet leaves until...
+    this.remTot = 0;                                     // the train is braking until...
+    this.stilTot = 0;                                    // ...and stands still until
+    this.rit = 0;                                        // how far the train has travelled
+    this.ritSnelheid = theme.trein ?? 0;
+    // conveyor belts (they're part of the floor: just a picture that pushes you along)
+    this.banden = level.banden.map((b) => {
+      const t = this.add.tileSprite(b.col * TILE, FLOOR_ROW * TILE, b.cols * TILE, 8, 'band').setOrigin(0).setDepth(1);
+      if (b.dir < 0) t.setFlipX(true);
+      t.dir = b.dir;
+      return t;
+    });
+    if (theme.omroep) this.time.addEvent({ delay: 9000, loop: true, callback: () => this.omroep() });
+    if (theme.lockdown) {
+      this.time.addEvent({ delay: 1500, loop: true, callback: () => this.straling() });
+      this.maakDonker();
+      const klok = VIJANDEN.avondklok;
+      this.time.delayedCall(klok.eersteMs, () => {
+        this.avondklok();
+        this.time.addEvent({ delay: klok.elkeMs, loop: true, callback: () => this.avondklok() });
+      });
+    }
 
     this.breakings = this.physics.add.group();
     this.physics.add.overlap(this.opa, this.breakings, (opa, b) => {
@@ -305,6 +362,14 @@ export class GameScene extends Phaser.Scene {
       if (m.active && !m.removing && Phaser.Geom.Rectangle.Overlaps(area, new Phaser.Geom.Rectangle(m.x - 6, m.y - 50, 12, 50))) this.removeWindmolen(m, true);
     for (const s of this.slagbomen?.getChildren().slice() ?? [])
       if (Phaser.Geom.Rectangle.Overlaps(area, s.getBounds())) this.breekSlagboom(s);
+    for (const m of this.masten) if (Phaser.Geom.Rectangle.Overlaps(area, m.getBounds())) this.hitMast(m, this.opa.weapon === 'hammer' ? 2 : 1);
+    for (const b of this.bossShots?.getChildren().slice() ?? []) {       // Arjen's pictures can be smashed
+      if (b.texture.key !== 'beeld' || !Phaser.Geom.Rectangle.Overlaps(area, b.getBounds())) continue;
+      this.paperBurst.explode(5, b.x, b.y);
+      geluid.sfx('scheur');
+      popText(this, b.x, b.y - 24, 'WEGZAPPEN!');
+      b.destroy();
+    }
     for (const b of this.breakings.getChildren().slice()) {
       if (b.dead || !Phaser.Geom.Rectangle.Overlaps(area, bodyRect(b))) continue;
       this.killEnemy(b, 'mep', this.opa.weapon === 'hammer' ? BAN_WOORDEN : BREAKING_MEP);
@@ -356,7 +421,9 @@ export class GameScene extends Phaser.Scene {
     const x2 = this.time.now < this.eersteUntil ? 2 : 1;   // EERSTE!: everything counts double
     this.registry.inc('kranten', x2);
     this.addWoede((e instanceof Breaking ? WOEDE.perKill.breaking : WOEDE.perKill.krantenkop) * x2);
-    if (!(e instanceof Breaking) && Math.random() < POWERUPS.dropChance)
+    if (e.wappie && Math.random() < VIJANDEN.wappie.hoedKans)      // he loses his tin-foil hat: yours now
+      this.pickups.push(new Pickup(this, Math.round(e.x), Math.round(e.y - 14), 'aluhoedje'));
+    else if (!(e instanceof Breaking) && Math.random() < POWERUPS.dropChance)
       this.pickups.push(new Pickup(this, Math.round(e.x), Math.round(e.y - 14), 'pil'));
   }
 
@@ -375,11 +442,11 @@ export class GameScene extends Phaser.Scene {
     if (m.hp > 0) {
       geluid.sfx('bonk');
       m.setFrame(Math.min(2, VIJANDEN.betaalmuur.hp - m.hp));
-      popText(this, m.x, m.y - 30, Phaser.Utils.Array.GetRandom(BETAAL_NEE));
+      popText(this, m.x, m.y - 30, Phaser.Utils.Array.GetRandom(this.theme.muur?.nee ?? BETAAL_NEE));
       return;
     }
     geluid.sfx('ban');
-    popText(this, m.x, m.y - 30, 'GRATIS!');
+    popText(this, m.x, m.y - 30, this.theme.muur?.stuk ?? 'GRATIS!');
     m.label.destroy();
     this.registry.inc('kranten', 1);
     this.addWoede(WOEDE.perKill.krantenkop);
@@ -538,7 +605,7 @@ export class GameScene extends Phaser.Scene {
     this.bossState = 'fighting';
     this.bossType = def.type;
     geluid.sfx('baas');
-    geluid.muziek('baas', { tempo: def.type === 'brussel' || def.type === 'kletsgpt' ? 1.15 : 1 });
+    geluid.muziek(BAAS_KLASSEN[def.type].MUZIEK ?? 'baas', { tempo: def.type === 'brussel' || def.type === 'kletsgpt' ? 1.15 : 1 });
     const left = def.startCol * TILE, right = left + def.cols * TILE;
     this.arena = { left, right };
     this.bubble?.destroy();
@@ -586,6 +653,19 @@ export class GameScene extends Phaser.Scene {
     boss.on('hallu', (x) => this.hallucineren(x));
     boss.on('deepfake', (x) => this.maakDeepfake(x));
     boss.on('captcha', () => this.captchaRegen());
+    boss.on('bel', () => geluid.sfx('bel'));
+    boss.on('kar', (dir, key) => this.kofferkar(dir, key));
+    boss.on('beeld', (x, dir, hoog) => this.beeld(x, dir, hoog));
+    boss.on('krekels', () => geluid.sfx('krekels'));
+    boss.on('afpakken', () => this.afpakken());
+    boss.on('genezen', () => {
+      geluid.sfx('mmm');
+      this.registry.set('boss', { naam: boss.naam, hp: boss.hp, max: boss.maxHp });
+    });
+    boss.on('glijd', () => {   // Teflon Mark: your hit slides right off
+      geluid.sfx('tink');
+      popText(this, boss.x, boss.y - 50, Phaser.Utils.Array.GetRandom(['GLIJDT ERAF!', 'TEFLON!', 'PLAKT NIET!']), 'black');
+    });
     boss.on('defeated', () => this.bossDefeated());
     this.slagbomen = this.physics.add.staticGroup();
     this.physics.add.collider(this.opa, this.slagbomen);
@@ -606,7 +686,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.opa, this.bossShots, (opa, shot) => {
       if (opa.hurt(shot.damage, shot.x)) {
         this.addWoede(WOEDE.perHurt);
-        popText(this, opa.x, opa.y - 42, SHOT_TEKSTEN[shot.texture.key] ?? 'AU!', 'black');
+        popText(this, opa.x, opa.y - 42, this.boss?.schotTeksten?.[shot.texture.key] ?? SHOT_TEKSTEN[shot.texture.key] ?? 'AU!', 'black');
         this.cameras.main.shake(120, 0.004);
       }
       if (shot.texture.key !== 'banwave') shot.destroy();
@@ -759,6 +839,13 @@ export class GameScene extends Phaser.Scene {
     this.windmolens = this.windmolens.filter((m) => m.active);
     // never stronger than one turbine, so Opa can always walk against it
     this.opa.windX = this.opa.raging ? 0 : Phaser.Math.Clamp(wind, -BOSS.windForce, BOSS.windForce);
+    for (const b of this.banden) {
+      b.tilePositionX += b.flipX ? 0.6 : -0.6;
+      if (this.opa.onGround && this.opa.body.bottom > FLOOR_ROW * TILE - 4 && this.opa.x > b.x && this.opa.x < b.x + b.width && !this.opa.raging)
+        this.opa.windX += b.dir * VIJANDEN.band.duw;
+    }
+    if (time < this.glijTot) this.opa.windX += this.glijDir * 130;                    // sliding on leaves
+    if (time < this.remTot && !this.opa.raging) this.opa.windX += 75;                 // the train brakes: everybody lurches forward
   }
 
   removeWindmolen(m, smashed = false) {
@@ -771,7 +858,7 @@ export class GameScene extends Phaser.Scene {
   bossDefeated() {
     const boss = this.boss;
     geluid.sfx('fanfare');
-    this.time.delayedCall(1500, () => { if (!this.levelDone && !this.opa.dead) geluid.muziek('level', { toonsoort: THEMA_TOONSOORT[this.theme.key] ?? 0 }); });
+    this.time.delayedCall(1500, () => { if (!this.levelDone && !this.opa.dead) geluid.muziek(this.theme.muziek ?? 'level', { toonsoort: THEMA_TOONSOORT[this.theme.key] ?? 0 }); });
     this.bossState = 'none';
     this.nextBoss++;
     this.bossBonus += BOSS.bonus;
@@ -827,13 +914,15 @@ export class GameScene extends Phaser.Scene {
     this.capsOverlay.setVisible(true).setAlpha(0.14);
     this.capsPulse = this.tweens.add({ targets: this.capsOverlay, alpha: 0.3, duration: 160, yoyo: true, repeat: -1 });
     geluid.sfx('caps');
-    this.capsFire = this.time.addEvent({ delay: WOEDE.fireEveryMs, loop: true, callback: () => this.fireComment() });
+    this.controls.takeTaps();      // the tap that started it doesn't count
+    this.lastFire = this.time.now;
+    this.tapTimes = [];
   }
 
   endCaps() {
     this.registry.set('caps', false);
     this.registry.set('woede', 0);
-    this.capsFire?.remove();
+    this.opa.anims.timeScale = 1;
     this.capsPulse?.remove();
     this.capsOverlay.setVisible(false);
     if (this.opa.dead) return;
@@ -842,23 +931,37 @@ export class GameScene extends Phaser.Scene {
     popText(this, this.opa.x, this.opa.y - 42, 'DAT LUCHT OP!');
   }
 
+  // Button mashing: every tap on Z or X is one comment. The character speeds up with you.
+  mashing(time) {
+    const taps = Math.min(3, this.controls.takeTaps());
+    for (let i = 0; i < taps; i++) { this.fireComment(); this.tapTimes.push(time); this.lastFire = time; }
+    if (time - this.lastFire > WOEDE.idleFireMs) { this.fireComment(); this.lastFire = time; }
+    this.tapTimes = this.tapTimes.filter((t) => time - t < 1000);      // taps in the last second
+    this.opa.anims.timeScale = Math.min(2, 0.35 + this.tapTimes.length * 0.16);
+  }
+
   // One furious comment flies out of the keyboard.
   fireComment() {
     const opa = this.opa;
-    geluid.sfx(this.speler.rage?.geluid ?? 'tik');
+    if (this.time.now - (this.lastRageSfx ?? 0) > 80) {   // not a wall of noise when tapping very fast
+      geluid.sfx(this.speler.rage?.geluid ?? 'tik');
+      this.lastRageSfx = this.time.now;
+    }
     const word = Phaser.Utils.Array.GetRandom(this.speler.caps ?? CAPS_WOORDEN);
     const color = Phaser.Utils.Array.GetRandom([COLORS.pink, COLORS.white, COLORS.white, COLORS.pinkLight]);
     // five heights in random order (never the same twice in a row): some overlap, still readable
     let lane;
-    do lane = Phaser.Math.Between(0, 4); while (lane === this.commentLane);
+    // tapping fast: three extra heights above those, and they fly faster, so it stays (a bit) readable
+    const druk = Math.min(1, (this.tapTimes?.length ?? 0) / 10);
+    do lane = Phaser.Math.Between(0, druk > 0.4 ? 7 : 4); while (lane === this.commentLane);
     this.commentLane = lane;
-    const laneY = [-20, -11, -2, 7, 16][lane] + Phaser.Math.Between(-2, 2);
+    const laneY = [-20, -11, -2, 7, 16, -29, -38, -47][lane] + Phaser.Math.Between(-2, 2);
     const c = this.add.container(Math.round(opa.x + opa.facing * 18), Math.round(opa.y + laneY));
     const shadow = this.add.bitmapText(1, 1, 'font_bold', word).setTint(COLORS.black);
     const t = this.add.bitmapText(0, 0, 'font_bold', word).setTint(color);
     for (const p of [shadow, t]) p.setOrigin(opa.facing > 0 ? 0 : 1, 0.5);
     c.add([shadow, t]).setDepth(55);
-    c.vx = opa.facing * WOEDE.commentSpeed * Phaser.Math.FloatBetween(0.9, 1.15);
+    c.vx = opa.facing * WOEDE.commentSpeed * (1 + 0.7 * druk) * Phaser.Math.FloatBetween(0.9, 1.15);
     c.vy = Phaser.Math.Between(-10, 10);
     c.w = t.width;
     c.dir = opa.facing;
@@ -884,6 +987,7 @@ export class GameScene extends Phaser.Scene {
         if (!b.dead && Phaser.Geom.Rectangle.Overlaps(hit, bodyRect(b))) this.killEnemy(b, 'mep', null);
       for (const sb of this.slagbomen?.getChildren().slice() ?? [])
         if (Phaser.Geom.Rectangle.Overlaps(hit, sb.getBounds())) this.breekSlagboom(sb);
+      for (const m of this.masten) if (Phaser.Geom.Rectangle.Overlaps(hit, m.getBounds())) this.hitMast(m, 1);
       for (const k of this.kranten)
         if (k.active && Phaser.Geom.Rectangle.Overlaps(hit, k.getBounds())) this.smashKrant(k, false);
       if (this.boss && !this.boss.dead && Phaser.Geom.Rectangle.Overlaps(hit, bodyRect(this.boss))) this.hitBoss(1);
@@ -947,6 +1051,189 @@ export class GameScene extends Phaser.Scene {
     else { h.anims.stop(); h.setFrame(4); }
     this.lijn.clear();
     if (!opa.dead) this.lijn.lineStyle(1, COLORS.pink).lineBetween(opa.x + opa.facing * 7, opa.y + 4, h.x + (h.flipX ? 4 : -4), h.y - 1);
+  }
+
+  // ---------------------------------------------------------------------------
+  // De NS: the roof of a moving train
+  // ---------------------------------------------------------------------------
+  updateTrein(time, delta) {
+    if (!this.theme.trein) return;
+    const doel = time < this.stilTot ? 0 : this.theme.trein;
+    const k = 1 - Math.pow(doel ? 0.99 : 0.95, delta / 16.67);                        // brakes hard, speeds up slowly
+    this.ritSnelheid = Phaser.Math.Linear(this.ritSnelheid, doel, k);
+    this.rit += this.ritSnelheid * delta / 1000;
+  }
+
+  // the announcer. Every second time the train slams on the brakes as well.
+  omroep() {
+    if (this.opa.dead || this.levelDone || this.bossState === 'fighting') return;
+    this.omroepNr = (this.omroepNr ?? 0) + 1;
+    const rem = !!this.theme.trein && this.omroepNr % 2 === 0;
+    const tekst = rem ? 'NOODREM! HOU U VAST!' : kies(this.theme.omroep);
+    geluid.sfx(rem ? 'slijp' : 'bel');
+    const bord = makeLabel(this, tekst, { bg: rem ? COLORS.pink : COLORS.white, fg: rem ? COLORS.white : COLORS.black, border: COLORS.black, maxChars: 34 })
+      .setScrollFactor(0).setPosition(WIDTH / 2, 48).setDepth(60);
+    this.tweens.add({ targets: bord, alpha: 0, delay: rem ? 1500 : 3200, duration: 300, onComplete: () => bord.destroy() });
+    if (!rem) return;
+    this.time.delayedCall(900, () => {
+      this.remTot = this.time.now + 900;
+      this.stilTot = this.time.now + 3200;
+      this.cameras.main.shake(500, 0.006);
+    });
+    this.time.delayedCall(2900, () => {
+      if (this.opa.dead || this.levelDone || this.bossState === 'fighting') return;
+      const b2 = makeLabel(this, 'WIJ STAAN EVEN STIL. REDEN: ONBEKEND.', { bg: COLORS.white, fg: COLORS.black, border: COLORS.black, maxChars: 40 })
+        .setScrollFactor(0).setPosition(WIDTH / 2, 48).setDepth(60);
+      this.tweens.add({ targets: b2, alpha: 0, delay: 2200, duration: 300, onComplete: () => b2.destroy() });
+    });
+  }
+
+  // Wouter whistles: a luggage cart races through the arena (jump over it)
+  kofferkar(dir, key = 'kofferkar') {
+    const { left, right } = this.arena;
+    geluid.sfx('breaking');
+    const x = dir > 0 ? left + 24 : right - 24;
+    popText(this, x, FLOOR_ROW * TILE - 40, 'OPZIJ!', 'black');
+    this.time.delayedCall(600 / this.tempo, () => {
+      if (this.bossState !== 'fighting') return;
+      const kar = this.bossShots.create(dir > 0 ? left - 14 : right + 14, FLOOR_ROW * TILE - (key === 'bak' ? 8 : 13), key);
+      kar.body.setAllowGravity(false);
+      if (key === 'bak') kar.body.setSize(28, 12).setOffset(2, 4);
+      else kar.body.setSize(32, 18).setOffset(4, 7);
+      kar.setVelocityX(dir * 185 * this.tempo).setFlipX(dir > 0).setDepth(9);
+      if (key === 'kofferkar') kar.play('kofferkar');
+      kar.damage = BOSS.waveDamage;
+      kar.age = 0;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Schiphol and Hilversum
+  // ---------------------------------------------------------------------------
+  // Dirk confiscates your power-ups, but only if you're close enough
+  afpakken() {
+    const opa = this.opa, boss = this.boss;
+    if (Math.abs(opa.x - boss.x) > 80) { popText(this, boss.x, boss.y - 50, 'KOM EENS TERUG!', 'black'); return; }
+    const had = opa.weapon === 'hammer' || opa.hats > 0 || opa.speedMul > 1 || this.time.now < this.eersteUntil || opa.scoot;
+    if (!had) {
+      if (opa.hurt(BOSS.cardDamage, boss.x)) popText(this, opa.x, opa.y - 42, 'MIJN RIEM AF?!', 'black');
+      return;
+    }
+    this.hammerUntil = this.koffieUntil = this.eersteUntil = this.scootUntil = 0;   // they end by themselves now
+    opa.hats = 0;
+    geluid.sfx('tink');
+    popText(this, boss.x, boss.y - 50, 'DAT MAG NIET MEE!', 'black');
+  }
+
+  // a picture flies off Arjen's screen: low (jump) or high (stay on the ground)
+  beeld(x, dir, hoog) {
+    geluid.sfx('gooi');
+    const b = this.bossShots.create(x, FLOOR_ROW * TILE - (hoog ? 58 : 13), 'beeld', Phaser.Math.Between(0, 2));
+    b.body.setAllowGravity(false);
+    b.body.setSize(18, 14);
+    b.setVelocityX(dir * 150 * this.boss.anger).setDepth(9);
+    b.damage = BOSS.waveDamage;
+    b.age = 0;
+  }
+
+  // always the same talk show guests: an identical one walks on
+  volgendeGast(x, y, soort) {
+    this.time.delayedCall(700, () => {
+      if (this.opa.dead || this.levelDone) return;
+      const g = new Loper(this, x, y - 2, soort);
+      g.isDubbel = true;
+      this.krantenkoppen.add(g);
+      g.body.setCollideWorldBounds(false);
+      g.wake();
+      g.kijk(-1);
+      popText(this, x, y - 44, 'DE VOLGENDE GAST!', 'black');
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // The lockdown
+  // ---------------------------------------------------------------------------
+  // is there a working 5G mast near this spot? (drives the wappies wild)
+  bijZendmast(x) {
+    return this.masten.some((m) => !m.kapot && Math.abs(m.x - x) < VIJANDEN.zendmast.bereik);
+  }
+
+  // pink rings around the masts. Completely harmless, whatever the wappies say.
+  straling() {
+    const cam = this.cameras.main;
+    for (const m of this.masten) {
+      if (m.kapot || m.x < cam.scrollX - 60 || m.x > cam.scrollX + WIDTH + 60) continue;
+      const ring = this.add.circle(m.x, m.y - 74, 14).setStrokeStyle(1, COLORS.pink).setDepth(4);
+      this.tweens.add({ targets: ring, scale: 6, alpha: 0, duration: 1400, onComplete: () => ring.destroy() });
+    }
+  }
+
+  hitMast(m, dmg) {
+    if (m.kapot || this.time.now - m.lastHit < 250) return;
+    m.lastHit = this.time.now;
+    m.hp -= dmg;
+    geluid.sfx('klang');
+    this.cameras.main.shake(70, 0.003);
+    if (m.hp > 0) {
+      popText(this, m.x, m.y - 60, Phaser.Utils.Array.GetRandom(['KLANG!', 'BZZZT!', 'PIEP!']), 'black');
+      this.tweens.add({ targets: m, angle: 3, duration: 50, yoyo: true, repeat: 1, onComplete: () => m.setAngle(0) });
+      return;
+    }
+    m.kapot = true;
+    m.stop();
+    m.setFrame(2);
+    geluid.sfx('boem');
+    this.paperBurst.explode(8, m.x, m.y - 40);
+    popText(this, m.x, m.y - 50, kies(this.speler.mast?.weg ?? 'NU HEB IK GEEN BEREIK MEER!'));
+    this.registry.inc('kranten', 1);
+    this.addWoede(WOEDE.perKill.krantenkop);
+  }
+
+  // one big dark sheet with a hole in it, centred on the player
+  maakDonker() {
+    const w = 1200, h = 760;
+    if (!this.textures.exists('donker')) {
+      const tex = this.textures.createCanvas('donker', w, h), c = tex.context;
+      c.fillStyle = 'rgba(0,0,10,0.9)';
+      c.fillRect(0, 0, w, h);
+      c.globalCompositeOperation = 'destination-out';
+      for (const [r, a] of [[104, 0.35], [92, 0.5], [78, 1]]) {   // stepped edge, pixel-art style
+        c.fillStyle = `rgba(0,0,0,${a})`;
+        for (let y = -r; y < r; y += 4) { const b = Math.floor(Math.sqrt(r * r - y * y) / 4) * 4; c.fillRect(w / 2 - b, h / 2 + y, 2 * b, 4); }
+      }
+      tex.refresh();
+    }
+    this.donker = this.add.image(0, 0, 'donker').setDepth(35).setVisible(false).setScale(this.registry.get('opaModus') ? 1.5 : 1);
+  }
+
+  // curfew: siren, warning, and then the lights go out for a while
+  avondklok() {
+    if (this.opa.dead || this.levelDone || this.bossState === 'fighting') return;
+    geluid.sfx('alarm');
+    const bord = makeLabel(this, 'NEGEN UUR! AVONDKLOK! BINNEN BLIJVEN!', { bg: COLORS.pink, fg: COLORS.white, border: COLORS.black, maxChars: 40 })
+      .setScrollFactor(0).setPosition(WIDTH / 2, 84).setDepth(80);
+    this.tweens.add({ targets: bord, alpha: 0.3, duration: 180, yoyo: true, repeat: 5, onComplete: () => bord.destroy() });
+    this.time.delayedCall(1300, () => {
+      if (this.opa.dead || this.levelDone || this.bossState === 'fighting') return;
+      this.donkerTot = this.time.now + VIJANDEN.avondklok.duurMs;
+      this.donker.setAlpha(0).setVisible(true);
+      this.tweens.add({ targets: this.donker, alpha: 1, duration: 400 });
+    });
+  }
+
+  updateLockdown() {
+    if (!this.donker) return;
+    const opa = this.opa;
+    if (this.donker.visible) {
+      this.donker.setPosition(Math.round(opa.x), Math.round(opa.y));
+      if (this.time.now > this.donkerTot || opa.dead || this.levelDone || this.bossState === 'fighting') this.donker.setVisible(false);
+    }
+    // the first time you stand next to a mast
+    for (const m of this.masten) {
+      if (m.gezien || m.kapot || opa.dead || Math.abs(m.x - opa.x) > 40) continue;
+      m.gezien = true;
+      popText(this, opa.x, opa.y - 46, opa.hats > 0 ? 'MIJN HOEDJE WERKT!' : kies(this.speler.mast?.voelt ?? 'IK VOEL NIKS.'), 'black');
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1053,10 +1340,13 @@ export class GameScene extends Phaser.Scene {
       const left = this.capsUntil - time;
       this.registry.set('woede', Math.max(0, WOEDE.max * left / WOEDE.capsMs));
       if (left <= 0 || this.opa.dead) this.endCaps();
+      else this.mashing(time);
     }
     this.updateComments(delta);
     this.updatePowerups(time);
     this.updateHond(delta);
+    this.updateLockdown();
+    this.updateTrein(time, delta);
     for (const sb of this.slagbomen?.getChildren().slice() ?? []) if (time > sb.until) this.breekSlagboom(sb, false);
 
     // walked into the moderator's arena?
@@ -1093,7 +1383,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setFollowOffset(-this.lookAhead, 20);
 
     const sx = this.cameras.main.scrollX;
-    this.bgFar.tilePositionX = Math.round(sx * 0.2);
-    this.bgMid.tilePositionX = Math.round(sx * 0.5);
+    this.bgFar.tilePositionX = Math.round(sx * 0.2 + this.rit * 0.12);
+    this.bgMid.tilePositionX = Math.round(sx * 0.5 + this.rit);
   }
 }

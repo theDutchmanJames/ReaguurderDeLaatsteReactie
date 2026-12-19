@@ -69,6 +69,16 @@ export const VIJANDEN = {
     spawnEveryMs: 2600, // a new one comes running from behind this often
     max: 5,             // at most this many chasers at once
   },
+  wappie: { speed: 42, damage: 12, wakeDistance: 250, hop: 230, wildFactor: 1.9, hoedKans: 0.15 },   // wild = near a 5G mast; hoedKans = drops his tin-foil hat
+  boa: { speed: 30, damage: 15, wakeDistance: 240, hop: 230, turnMs: 700 },                          // turnMs = how slowly he turns around
+  conducteur: { speed: 34, damage: 15, wakeDistance: 260, hop: 230, fluitAfstand: 130, fluitMs: 550, renSpeed: 150, renMs: 750, rustMs: 2200 },   // whistles, then charges
+  koffer: { speed: 95, damage: 12, wakeDistance: 300 },                                              // runaway suitcase
+  toerist: { speed: 32, damage: 12, wakeDistance: 250, turnMs: 900 },     // his backpack blocks hits from behind
+  gast: { speed: 46, damage: 12, wakeDistance: 250 },                     // talk show guest: sometimes an identical one shows up
+  cameraman: { speed: 30, damage: 15, wakeDistance: 240, turnMs: 700 },   // the camera blocks hits from the front
+  band: { duw: 62, kans: 0.55 },                                          // conveyor belts: how hard they push, how often they appear
+  zendmast: { hp: 3, bereik: 110 },                                                                  // bereik = how near drives the wappies wild
+  avondklok: { eersteMs: 15000, elkeMs: 28000, duurMs: 7000 },                                       // curfew: the lights go out
   clickbait: {          // looks like a prize, bites when you get close
     damage: 15, revealDistance: 56, hop: 190, hopSpeed: 85, hopEveryMs: 900,
   },
@@ -93,7 +103,8 @@ export const WOEDE = {
   drainAfterMs: 5000,     // meter starts draining after this long without action...
   drainPerSecond: 2,      // ...at this speed (a FULL meter never drains)
   capsMs: 8000,           // how long CAPS LOCK MODE lasts
-  fireEveryMs: 280,       // one comment every ... ms (lower = more spam, but harder to read)
+  // in CAPS LOCK MODE every tap on Z or X fires a comment: the faster you tap, the more
+  idleFireMs: 800,        // without tapping, one comment still slips out every ... ms
   commentSpeed: 150,      // how fast the comments fly (lower = easier to read)
   commentLifeMs: 4500,    // comments disappear after this long
   relief: 20,             // blood pressure drop afterwards ("DAT LUCHT OP!")
@@ -116,7 +127,7 @@ export const BOSS = {
   kans: 0.4,            // chance per round that the moderator shows up
   arenaCols: 30,        // arena width in tiles (30 = exactly one screen)
   hp: 10,               // hits needed (banhammer counts double)...
-  hpPerRonde: 2,        // ...plus this much extra per round
+  hpPerRonde: 1.5,      // ...plus this much extra per round
   contactDamage: 20,
   waveDamage: 15,
   cardDamage: 10,

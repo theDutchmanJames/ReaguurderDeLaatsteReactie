@@ -1,7 +1,7 @@
 // Combines keyboard and on-screen touch buttons into one simple state.
 
 // Written by the touch buttons in UIScene, read by Controls.
-export const touchState = { left: false, right: false, jump: false, attack: false, rage: false };
+export const touchState = { left: false, right: false, jump: false, attack: false, rage: false, taps: 0 };
 
 export class Controls {
   constructor(scene) {
@@ -14,6 +14,10 @@ export class Controls {
     });
     this.prevJump = false;
     this.prevAttack = false;
+    // CAPS LOCK MODE: count every single tap on Z and X (an event per press, so even
+    // very fast taps between two frames count; holding a key counts once)
+    this.taps = 0;
+    for (const key of ['z', 'x', 'k', 'j', 'caps']) this.keys[key].on('down', () => this.taps++);
     this.left = this.right = this.jumpHeld = false;
     this.jumpPressed = this.attackPressed = false;
   }
@@ -36,6 +40,13 @@ export class Controls {
     this.prevJump = jump;
     this.prevAttack = attack;
     this.prevDown = down;
+  }
+
+  // number of taps since the last time this was asked
+  takeTaps() {
+    const n = this.taps + touchState.taps;
+    this.taps = touchState.taps = 0;
+    return n;
   }
 
   get dir() {

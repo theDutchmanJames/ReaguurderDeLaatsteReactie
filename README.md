@@ -25,7 +25,7 @@ Then open http://localhost:8080 in your browser.
 | Jump | Space, ↑ or W | ▲ button, bottom right |
 | Attack (keyboard swing) | X, J or K | ⌨ button, bottom right |
 | Duck (Opa refuses, in a speech bubble) | ↓ or S | none |
-| CAPS LOCK MODE (when the WOEDE meter is full) | Z or Caps Lock | pink ⇪ button |
+| CAPS LOCK MODE (when the WOEDE meter is full) | Z or Caps Lock, then mash Z and X: every tap fires a comment | pink ⇪ button, then keep tapping it |
 | Pause menu | P or Esc | II button, bottom centre |
 | Menus | Arrows + Space/Enter | Tap an option |
 | Sound on/off | M (or GELUID in the start menu) | GELUID in the start menu |
@@ -100,4 +100,8 @@ tools/
    - ✅ 9d: Brussel (Atomium, EU flags, Opa's conspiracy board, red tape) + boss Brussel (paperwork blob: AFGEKEURD stamp, little § rules, paper rain) with a finale
    - ✅ 9e: sound and music (generated live, chiptune style; M = sound on/off)
    - ✅ 9f: three levels after Brussel: the Naturistenbos at night (chase level: escape the forest with the dog), Davos with Klaus van Davos (cricket burgers, QR barriers, private jet) and the data centre with the new final boss KLETS-GPT (hallucinations, deepfakes, CAPTCHA rain)
+   - ✅ 9k: Hilversum/NPO (talk show guests, cameramen, Arjen Luibach) and Schiphol (conveyor belts, tourists with backpacks, Douanier Dirk and his free sandwich)
+   - ✅ 9j: De NS (round 4): the roof of a moving train, runaway suitcases, charging conductors, slippery leaves and Wouter Wisselstoring; VERDER SPELEN on the start screen
+   - ✅ 9i: Lockdown: wappies, BOA's, harmless 5G masts, toilet paper walls, a curfew and Hugo de Schoen (the hammer and the dance)
+   - ✅ 9h: the NAVO summit (before the data centre) with Teflon Mark: hits slide off him, except while he eats his apple
    - ✅ 9g: every character has their own lines per level and boss, their own end of the level (computer, workbench, tree, picnic table) and their own CAPS LOCK MODE (keyboard, angle grinder, tomato soup, frying pan)
